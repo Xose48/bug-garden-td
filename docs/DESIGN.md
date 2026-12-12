@@ -88,6 +88,8 @@ Core principles:
   and Coin Lily). A flowering plant with a hive that makes honey gold.
   Its two upgrade paths: one active (you interact with it to collect the
   money) and one passive (pays out by itself).
+  Balance: building Hives must out-earn not building them (a real
+  investment), but never runaway money like fully invested Bloons TD6 banks.
 - Pillbug: curls up and rolls faster after being hit (Frostbloom counters)
 - Bugs look small at the current tile size: consider bigger art or zoom
 - More elements (poison, lightning...) and elemental combo towers
