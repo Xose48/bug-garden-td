@@ -26,13 +26,13 @@ Balance rules (from our talks):
 
 - Honey per wave 12 → 20.
 
-## Tier 3–4: the split (partly combinable, like the other towers)
+## Tier 3–4: the split (three paths, partly combinable, like the other towers)
 
-| | Path A: Beekeeper (active) | Path B: Busy Colony (passive) |
-|---|---|---|
-| Idea | Pays more, but you have to tap to collect | Pays less, but by itself |
-| Tier 3 | **Honeycombs**: instead of trickling automatically, the hive drops honeycombs on the map during the wave. Tap one to collect it at full value; untapped combs collect themselves after a while at half value | **Nectar Trail**: +1 gold for every bug killed within 2 tiles of the hive, on top of the wave honey |
-| Tier 4 | **Royal Jelly**: combs come faster, and sometimes a golden comb appears worth ×5 | **Honey Stores**: at the end of a wave, also pays 5% of your banked gold (capped at +30 per wave) |
+| | Path A: Beekeeper (active) | Path B: Busy Colony (passive) | Path C: Pollinator (support) |
+|---|---|---|---|
+| Idea | Pays more, but you have to tap to collect | Pays less, but by itself | Trades some honey for helping nearby plants; still no attack |
+| Tier 3 | **Honeycombs**: instead of trickling automatically, the hive drops honeycombs on the map during the wave. Tap one to collect it at full value; untapped combs collect themselves after a while at half value | **Nectar Trail**: +1 gold for every bug killed within 2 tiles of the hive, on top of the wave honey | **Pollen Cloud**: towers within 2 tiles attack 10% faster; honey drops to half |
+| Tier 4 | **Royal Jelly**: combs come faster, and sometimes a golden comb appears worth ×5 | **Honey Stores**: at the end of a wave, also pays 5% of your banked gold (capped at +30 per wave) | **Queen's Blessing**: nearby towers +20% attack speed and +0.3 range |
 
 The active path should earn clearly more if you collect diligently, maybe
 +40–60%, without feeling mandatory.
