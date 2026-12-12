@@ -34,7 +34,7 @@ export function createRenderer(canvas) {
     const wps = state.map.waypoints;
     drawSpawner(wps[0], state.time);
     drawCastle(wps[wps.length - 1]);
-    if (view.selected) drawSelection(state, view.selected);
+    if (view.selected) drawSelection(state, view.selected, view.preview);
     effects.drawGround(ctx, tile, px); // corpses lie under everything alive
     for (const t of state.towers) drawTower(state, t);
     // Draw the bugs furthest behind first, so leaders are on top.
@@ -58,22 +58,37 @@ export function createRenderer(canvas) {
   // Tile coordinates -> pixel coordinates of that tile's center.
   const px = (v) => (v + 0.5) * tile;
 
-  // Selected tile outline; for a tower, also its range circle.
-  function drawSelection(state, { col, row }) {
+  // Selected tile outline. For a built tower: its range. For an empty tile
+  // with a tower button hovered: a see-through "ghost" tower and its range,
+  // green if affordable, red if not.
+  function drawSelection(state, { col, row }, preview) {
     const tower = state.towers.find((t) => t.col === col && t.row === row);
     if (tower) {
-      const range = CONFIG.towers[tower.type].range * tile;
-      ctx.fillStyle = 'rgba(255,255,255,0.12)';
-      circle(px(col), px(row), range);
-      ctx.strokeStyle = 'rgba(255,255,255,0.6)';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(px(col), px(row), range, 0, Math.PI * 2);
-      ctx.stroke();
+      drawRange(col, row, CONFIG.towers[tower.type].range, '255,255,255');
+    } else if (preview) {
+      const affordable = state.gold >= CONFIG.towers[preview].cost;
+      drawRange(col, row, CONFIG.towers[preview].range, affordable ? '140,255,140' : '255,110,110');
+      ctx.save();
+      ctx.globalAlpha = 0.55;
+      drawTower(state, { type: preview, col, row, cooldown: 0, targetId: null, beamTime: 0 });
+      ctx.restore();
     }
     ctx.strokeStyle = '#fff';
     ctx.lineWidth = 2;
     ctx.strokeRect(col * tile + 2, row * tile + 2, tile - 4, tile - 4);
+  }
+
+  function drawRange(col, row, range, rgb) {
+    const r = range * tile;
+    ctx.fillStyle = `rgba(${rgb},0.14)`;
+    circle(px(col), px(row), r);
+    ctx.strokeStyle = `rgba(${rgb},0.75)`;
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6, 4]); // dashed outline
+    ctx.beginPath();
+    ctx.arc(px(col), px(row), r, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
   }
 
   function drawTower(state, t) {

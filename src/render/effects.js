@@ -25,10 +25,10 @@ export function createEffects() {
     const dt = state.time - lastTime;
     lastTime = state.time;
 
+    // main.js empties the list after effects and sound have both seen it.
     for (const ev of state.events) {
       if (ev.kind === 'kill') onKill(state, ev);
     }
-    state.events.length = 0; // empty the list in place
 
     for (const c of corpses) c.age += dt;
     for (const p of particles) {

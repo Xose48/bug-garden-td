@@ -50,6 +50,11 @@ Core principles:
 - Feedback ("juice"): simple soft shadows under everything; towers recoil
   when firing; hit flash; on death a squish, a pop ring and particles, a
   floating "+gold" number, and a corpse that lies 10 s then fades.
+- Sound: synthesized live (Web Audio, no files), RPG spell feel. Thornbush
+  = sharp arrow snap; Frostbloom = icy chime + frosty whoosh; Sunflower =
+  fire-mage cast on lock-on + roar while beaming; soft pop on kills. Mute button.
+- Building: hovering a tower button shows a ghost tower and its range on
+  the selected tile (green = affordable, red = not).
 - Gold per kill + wave-clear bonus; sell towers for a partial refund. 10 lives.
 - Tap/click a grass tile, then pick a tower. Same flow for touch and mouse.
   Side panel on the right (stats + tower choices), map on the left;
@@ -72,5 +77,6 @@ Core principles:
 - Bugs look small at the current tile size: consider bigger art or zoom
 - More elements (poison, lightning...) and elemental combo towers
 - More maps
-- Save games (sound is out of scope for this first project)
+- Save games
+- Music; ghost preview for touch (no hover on phones: maybe press-and-hold)
 - Automated headless playtests, balance agents

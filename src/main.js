@@ -6,6 +6,7 @@ import { step } from './game/sim.js';
 import { createRenderer } from './render/renderer.js';
 import { createPanel } from './ui/panel.js';
 import { createHud } from './ui/hud.js';
+import { createSound } from './audio/sound.js';
 
 const canvas = document.getElementById('game');
 
@@ -17,6 +18,14 @@ window.addEventListener('resize', () => renderer.resize(state)); // arrow functi
 
 const ui = createPanel({ canvas, panel: document.getElementById('panel'), renderer, getState });
 const hud = createHud({ getState, onRestart: restart });
+
+// Sound: audio may only start after a user gesture, so unlock on any tap.
+const sound = createSound();
+document.addEventListener('pointerdown', () => sound.unlock());
+const muteButton = document.getElementById('mute');
+const showMute = () => { muteButton.textContent = sound.isMuted() ? '🔇 Sound off' : '🔊 Sound on'; };
+muteButton.addEventListener('click', () => { sound.setMuted(!sound.isMuted()); showMute(); });
+showMute();
 
 function restart() {
   state = createGame();
@@ -38,7 +47,9 @@ function frame(now) {
     step(state, CONFIG.TICK);
     accumulator -= CONFIG.TICK;
   }
-  renderer.draw(state, ui.view);
+  renderer.draw(state, ui.view); // visual effects read state.events here
+  sound.handle(state);           // ...and sounds here
+  state.events.length = 0;       // then the events are used up
   hud.update();
   ui.refresh();
   requestAnimationFrame(frame); // ask for the next frame

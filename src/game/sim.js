@@ -15,6 +15,8 @@ export function step(state, dt) {
   // Remove bugs that died or reached the castle this tick.
   state.enemies = state.enemies.filter((e) => !e.dead && !e.reachedEnd);
   checkWaveEnd(state);
+  // Nobody empties the event list in headless runs: keep it bounded.
+  if (state.events.length > 1000) state.events.splice(0, state.events.length - 1000);
 }
 
 // ---------- Waves ----------
@@ -230,6 +232,7 @@ function updateShooter(state, t, def, dt) {
     slowDuration: def.slowDuration ?? 0,
   });
   t.cooldown = 1 / def.fireRate;
+  state.events.push({ kind: 'shot', tower: t.type });
 }
 
 // Sunflower: keep burning the same bug; damage ramps up the longer it holds.
@@ -239,6 +242,7 @@ function updateBeam(state, t, def, dt) {
     target = findTarget(state, t, def.range);
     t.targetId = target ? target.id : null;
     t.beamTime = 0; // new target: start cold again
+    if (target) state.events.push({ kind: 'beamStart', tower: t.type });
   }
   if (!target) return;
   t.beamTime += dt;

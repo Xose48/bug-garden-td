@@ -7,7 +7,15 @@ import { canPlace, placeTower, sellTower, sellValue, towerAt } from '../game/sim
 const ICONS = { thornbush: '🌿', frostbloom: '❄️', sunflower: '🌻' };
 
 export function createPanel({ canvas, panel, renderer, getState }) {
-  const view = { selected: null }; // shared with the renderer for highlights
+  // Shared with the renderer: selected tile, and which tower button is
+  // hovered (preview = tower type) to draw a ghost tower with its range.
+  const view = { selected: null, preview: null };
+
+  panel.addEventListener('pointerover', (ev) => {
+    const button = ev.target.closest('button[data-build]');
+    view.preview = button ? button.dataset.build : null;
+  });
+  panel.addEventListener('pointerleave', () => { view.preview = null; });
 
   canvas.addEventListener('pointerdown', (ev) => {
     const tile = renderer.tileAt(ev.clientX, ev.clientY);
@@ -37,6 +45,7 @@ export function createPanel({ canvas, panel, renderer, getState }) {
 
   // Rebuild the panel's HTML for the current selection.
   function rebuild() {
+    view.preview = null; // buttons are about to be replaced
     const state = getState();
     const sel = view.selected;
     const tower = sel && towerAt(state, sel.col, sel.row);
