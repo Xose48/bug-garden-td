@@ -19,6 +19,8 @@ export function createGame(seed = 1) {
     },
     towers: [],
     enemies: [],
+    projectiles: [],
+    kills: 0,
     nextId: 1,               // unique id for each spawned thing
     spawnTimer: 0,           // seconds until the next test ant (0 = right away)
     rng: createRng(seed),

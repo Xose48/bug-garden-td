@@ -3,19 +3,35 @@
 
 import { CONFIG } from '../src/game/config.js';
 import { createGame } from '../src/game/state.js';
-import { step } from '../src/game/sim.js';
+import { step, placeTower, sellTower } from '../src/game/sim.js';
 import { pathLength } from '../src/game/path.js';
 
-const state = createGame(42);
-const seconds = 60;
-for (let i = 0; i < seconds / CONFIG.TICK; i++) step(state, CONFIG.TICK);
+function run(label, setup, seconds = 60) {
+  const state = createGame(42);
+  setup(state);
+  for (let i = 0; i < seconds / CONFIG.TICK; i++) step(state, CONFIG.TICK);
+  console.log(`${label}: kills ${state.kills}, lives ${state.lives}, gold ${state.gold}, bugs left ${state.enemies.length}`);
+  return state;
+}
 
-console.log(`Simulated ${state.time.toFixed(2)}s of game time`);
-const length = pathLength(state.map.waypoints);
+// Path sanity.
+const length = pathLength(CONFIG.map.waypoints);
 const crossSeconds = length / CONFIG.enemies.ant.speed;
-console.log(`Path: ${state.map.pathTiles.size} tiles, length ${length}`);
-console.log(`An ant crosses it in ${crossSeconds.toFixed(1)}s`);
-if (state.map.pathTiles.size !== length + 1) console.log('WARNING: path crosses itself');
+console.log(`Path length ${length}, an ant crosses it in ${crossSeconds.toFixed(1)}s`);
 if (crossSeconds < 30) console.log('WARNING: path is shorter than the 30 s target');
-console.log(`Gold ${state.gold}, lives ${state.lives}, bugs on the path ${state.enemies.length}`);
+
+// Placement rules.
+const s = createGame();
+console.log('Place on path refused:', placeTower(s, 'thornbush', 3, 3) === null);
+const t = placeTower(s, 'thornbush', 4, 3);
+console.log('Place on grass works:', t !== null, '| gold now', s.gold);
+console.log('Same tile twice refused:', placeTower(s, 'thornbush', 4, 3) === null);
+sellTower(s, t.id);
+console.log('Sold, gold back to', s.gold);
+
+// Each tower alone, next to the first vertical stretch of path, for 60 s.
+run('No towers  ', () => {});
+run('Thornbush  ', (st) => placeTower(st, 'thornbush', 4, 5));
+run('Frostbloom ', (st) => placeTower(st, 'frostbloom', 4, 5));
+run('Sunflower  ', (st) => placeTower(st, 'sunflower', 4, 5));
 console.log('OK');

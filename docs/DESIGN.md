@@ -17,11 +17,13 @@ Core principles:
   Bugs come out of a purple spawner (top left) and walk to your castle
   (bottom right). The path takes an ant at least 30 s to cross.
 - Towers:
-  | Tower     | Element  | Role                                     |
-  |-----------|----------|------------------------------------------|
-  | Thornbush | Physical | Fast single-target damage, cheap         |
-  | Frostbloom| Frost    | Slows bugs, very low damage              |
-  | Chili     | Fire     | Slow-firing splash, weak vs. single tanks|
+  Towers are the stars. Inspired by how Cursed Treasure gives every tower a
+  clear personality and job (our own plants, not a copy of its towers).
+  | Tower      | Element  | Role                                              |
+  |------------|----------|---------------------------------------------------|
+  | Thornbush  | Physical | Fast, light hits. Cheap. Good vs. swarms          |
+  | Frostbloom | Frost    | Slower, modest hits that slow bugs. Lowest damage |
+  | Sunflower  | Fire     | Constant beam that heats up on one target. Short range, tank killer |
 - Bugs:
   | Bug        | Role    | Notes                                   |
   |------------|---------|-----------------------------------------|
@@ -31,12 +33,14 @@ Core principles:
 - 8 waves of increasing difficulty.
 - Gold per kill + wave-clear bonus; sell towers for a partial refund. 10 lives.
 - Tap/click a grass tile, then pick a tower. Same flow for touch and mouse.
+  Side panel on the right (stats + tower choices), map on the left;
+  made for desktop and landscape phones/tablets.
 - Debug panel: time speed (1/2/4/8×), add gold, jump to wave, restart.
 
 ## Build order (v1)
 1. ~~Setup: grid, path, rendering, game loop~~ ✔
 2. ~~One bug walking the path (spawner + castle)~~ ✔
-3. Placing towers, shooting, gold
+3. ~~Placing towers (all three), shooting, gold, selling; side panel~~ ✔
 4. Waves, lives, win/lose
 5. All three towers and bugs, damage multipliers
 6. Debug panel
@@ -46,5 +50,5 @@ Core principles:
 - Tower upgrades and upgrade paths
 - More elements (poison, lightning...) and elemental combo towers
 - More maps
-- Sound, save games
+- Save games (sound is out of scope for this first project)
 - Automated headless playtests, balance agents

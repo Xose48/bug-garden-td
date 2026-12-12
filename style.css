@@ -11,25 +11,18 @@ html, body {
   overflow: hidden;
 }
 
+/* Map on the left takes the remaining width; side panel on the right. */
 body {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
 }
 
-#hud {
-  display: flex;
-  gap: 1.5rem;
-  padding: 0.5rem 1rem;
-  font-size: 1.1rem;
-}
-
-/* The board takes all remaining space; the canvas is centered inside it */
 #board {
   flex: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 0;
+  min-width: 0;
   padding: 0.5rem;
 }
 
@@ -37,3 +30,55 @@ canvas {
   border-radius: 12px;
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
 }
+
+/* clamp(min, preferred, max): about a fifth of the screen, within limits */
+#side {
+  width: clamp(150px, 22vw, 260px);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.75rem 0.75rem 0.75rem 0.25rem;
+  overflow-y: auto;
+}
+
+#hud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.25);
+  font-size: 1.05rem;
+}
+
+#panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+#panel .hint { opacity: 0.75; font-size: 0.9rem; }
+#panel .info { font-size: 0.95rem; }
+
+#panel button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 3rem; /* big enough for a fingertip */
+  padding: 0.4rem 0.6rem;
+  border: none;
+  border-radius: 10px;
+  background: #4f7a43;
+  color: #fff;
+  font: inherit;
+  font-size: 0.9rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+#panel button:hover:not(:disabled) { background: #5e9150; }
+#panel button:disabled { opacity: 0.4; cursor: not-allowed; }
+#panel button small { display: block; opacity: 0.8; font-size: 0.72rem; }
+#panel .icon { font-size: 1.4rem; }
+#panel .cost { margin-left: auto; font-weight: bold; white-space: nowrap; }

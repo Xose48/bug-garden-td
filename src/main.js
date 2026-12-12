@@ -4,6 +4,7 @@ import { CONFIG } from './game/config.js';
 import { createGame } from './game/state.js';
 import { step } from './game/sim.js';
 import { createRenderer } from './render/renderer.js';
+import { createPanel } from './ui/panel.js';
 
 const canvas = document.getElementById('game');
 const hud = {
@@ -16,6 +17,13 @@ let state = createGame();
 const renderer = createRenderer(canvas);
 renderer.resize(state);
 window.addEventListener('resize', () => renderer.resize(state)); // arrow function = lambda
+
+const ui = createPanel({
+  canvas,
+  panel: document.getElementById('panel'),
+  renderer,
+  getState: () => state, // a getter, so a restart can swap in a new state later
+});
 
 // Fixed-timestep loop. The browser calls frame() ~60 times a second (more on
 // 120 Hz screens). We collect real elapsed time and run the simulation in
@@ -32,8 +40,9 @@ function frame(now) {
     step(state, CONFIG.TICK);
     accumulator -= CONFIG.TICK;
   }
-  renderer.draw(state);
+  renderer.draw(state, ui.view);
   updateHud();
+  ui.refresh();
   requestAnimationFrame(frame); // ask for the next frame
 }
 

@@ -2,6 +2,7 @@
 // The only place that converts tile units to pixels.
 
 import { pointAtDistance } from '../game/path.js'; // pure helper, safe to share
+import { CONFIG } from '../game/config.js';
 
 export function createRenderer(canvas) {
   const ctx = canvas.getContext('2d');
@@ -11,6 +12,7 @@ export function createRenderer(canvas) {
   // devicePixelRatio > 1 on phones/retina screens: draw at full sharpness.
   function resize(state) {
     const { cols, rows } = state.map;
+    currentMap = state.map; // remembered for tileAt()
     const box = canvas.parentElement.getBoundingClientRect();
     tile = Math.floor(Math.min(box.width / cols, box.height / rows));
     const dpr = window.devicePixelRatio || 1;
@@ -21,17 +23,159 @@ export function createRenderer(canvas) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); // draw in CSS pixels from now on
   }
 
-  function draw(state) {
+  // view = UI-only info, e.g. { selected: { col, row } }. Not game state.
+  function draw(state, view = {}) {
     drawGrass(state);
     drawPath(state);
     const wps = state.map.waypoints;
     drawSpawner(wps[0], state.time);
     drawCastle(wps[wps.length - 1]);
+    if (view.selected) drawSelection(state, view.selected);
+    for (const t of state.towers) drawTower(state, t);
     for (const e of state.enemies) drawAnt(state, e);
+    for (const t of state.towers) if (t.type === 'sunflower') drawBeam(state, t);
+    for (const p of state.projectiles) drawProjectile(p);
+    for (const e of state.enemies) drawHealthBar(e);
   }
+
+  // Screen point (from a click/tap) -> tile { col, row }, or null if outside.
+  function tileAt(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const col = Math.floor((clientX - rect.left) / tile);
+    const row = Math.floor((clientY - rect.top) / tile);
+    const { cols, rows } = currentMap;
+    return col >= 0 && row >= 0 && col < cols && row < rows ? { col, row } : null;
+  }
+  let currentMap = { cols: 0, rows: 0 };
 
   // Tile coordinates -> pixel coordinates of that tile's center.
   const px = (v) => (v + 0.5) * tile;
+
+  // Selected tile outline; for a tower, also its range circle.
+  function drawSelection(state, { col, row }) {
+    const tower = state.towers.find((t) => t.col === col && t.row === row);
+    if (tower) {
+      const range = CONFIG.towers[tower.type].range * tile;
+      ctx.fillStyle = 'rgba(255,255,255,0.12)';
+      circle(px(col), px(row), range);
+      ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(px(col), px(row), range, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(col * tile + 2, row * tile + 2, tile - 4, tile - 4);
+  }
+
+  function drawTower(state, t) {
+    const x = px(t.col), y = px(t.row), s = tile;
+    ctx.fillStyle = 'rgba(0,0,0,0.2)';                  // shadow
+    ellipse(x, y + s * 0.18, s * 0.36, s * 0.16);
+    if (t.type === 'thornbush') drawThornbush(x, y, s);
+    else if (t.type === 'frostbloom') drawFrostbloom(x, y, s, state.time);
+    else drawSunflower(x, y, s, t);
+  }
+
+  // Round dark bush ringed with pale thorns.
+  function drawThornbush(x, y, s) {
+    ctx.fillStyle = '#d9c9a0';
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(x + Math.cos(a) * s * 0.42, y + Math.sin(a) * s * 0.42);
+      ctx.lineTo(x + Math.cos(a + 0.25) * s * 0.26, y + Math.sin(a + 0.25) * s * 0.26);
+      ctx.lineTo(x + Math.cos(a - 0.25) * s * 0.26, y + Math.sin(a - 0.25) * s * 0.26);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#2f6b2c';
+    circle(x, y, s * 0.3);
+    ctx.fillStyle = '#3f8a3a';
+    circle(x - s * 0.06, y - s * 0.06, s * 0.18);
+  }
+
+  // Six icy petals that slowly turn, with a white core.
+  function drawFrostbloom(x, y, s, time) {
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + time * 0.4;
+      ctx.fillStyle = i % 2 ? '#bfe6ff' : '#9fd4f5';
+      ctx.beginPath();
+      ctx.ellipse(x + Math.cos(a) * s * 0.2, y + Math.sin(a) * s * 0.2, s * 0.17, s * 0.09, a, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#ffffff';
+    circle(x, y, s * 0.1);
+  }
+
+  // Yellow petals around a brown disc; the disc glows while the beam is hot.
+  function drawSunflower(x, y, s, t) {
+    ctx.fillStyle = '#f4c430';
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.ellipse(x + Math.cos(a) * s * 0.25, y + Math.sin(a) * s * 0.25, s * 0.12, s * 0.06, a, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#6b4220';
+    circle(x, y, s * 0.17);
+    const heat = t.targetId ? Math.min(1, t.beamTime / CONFIG.towers.sunflower.rampTime) : 0;
+    if (heat > 0) {
+      ctx.fillStyle = `rgba(255,140,0,${0.3 + 0.5 * heat})`;
+      circle(x, y, s * 0.12);
+    }
+  }
+
+  // The beam gets thicker and whiter as it heats up.
+  function drawBeam(state, t) {
+    const target = state.enemies.find((e) => e.id === t.targetId);
+    if (!target) return;
+    const heat = Math.min(1, t.beamTime / CONFIG.towers.sunflower.rampTime);
+    const flicker = 0.85 + 0.15 * Math.sin(state.time * 40);
+    ctx.lineCap = 'round';
+    for (const [width, color] of [[0.16, 'rgba(255,120,0,0.35)'], [0.07, 'rgba(255,220,120,0.95)']]) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = tile * width * (0.6 + 0.8 * heat) * flicker;
+      ctx.beginPath();
+      ctx.moveTo(px(t.col), px(t.row));
+      ctx.lineTo(px(target.x), px(target.y));
+      ctx.stroke();
+    }
+  }
+
+  function drawProjectile(p) {
+    const x = px(p.x), y = px(p.y);
+    if (p.kind === 'thornbush') {
+      // A small thorn pointing where it flies.
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(p.angle ?? 0);
+      ctx.fillStyle = '#efe2bd';
+      ctx.beginPath();
+      ctx.moveTo(tile * 0.12, 0);
+      ctx.lineTo(-tile * 0.06, -tile * 0.04);
+      ctx.lineTo(-tile * 0.06, tile * 0.04);
+      ctx.fill();
+      ctx.restore();
+    } else {
+      // A frost shard: pale blue orb with a white center.
+      ctx.fillStyle = 'rgba(160,215,255,0.9)';
+      circle(x, y, tile * 0.09);
+      ctx.fillStyle = '#fff';
+      circle(x, y, tile * 0.04);
+    }
+  }
+
+  // Only shown once a bug is hurt, to keep the screen calm.
+  function drawHealthBar(e) {
+    if (e.hp >= e.maxHp) return;
+    const w = tile * 0.5, h = Math.max(3, tile * 0.07);
+    const x = px(e.x) - w / 2, y = px(e.y) - tile * 0.38;
+    ctx.fillStyle = 'rgba(0,0,0,0.5)';
+    ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = e.hp / e.maxHp > 0.4 ? '#7ee05a' : '#ff6b4a';
+    ctx.fillRect(x, y, w * Math.max(0, e.hp / e.maxHp), h);
+  }
 
   // A purple portal with a slowly pulsing ring.
   function drawSpawner([c, r], time) {
@@ -107,8 +251,8 @@ export function createRenderer(canvas) {
         ctx.stroke();
       }
     }
-    // Body: abdomen, thorax, head.
-    ctx.fillStyle = '#3a2418';
+    // Body: abdomen, thorax, head. Chilled ants turn frosty blue.
+    ctx.fillStyle = e.slowTimer > 0 ? '#4f7fa8' : '#3a2418';
     ellipse(-s * 0.15, 0, s * 0.13, s * 0.095);
     ellipse(0, 0, s * 0.07, s * 0.05);
     ellipse(s * 0.12, 0, s * 0.065, s * 0.06);
@@ -166,5 +310,5 @@ export function createRenderer(canvas) {
     ctx.stroke();
   }
 
-  return { resize, draw }; // a tiny "object" exposing two functions (closure style)
+  return { resize, draw, tileAt }; // a tiny "object" exposing its functions (closure style)
 }
