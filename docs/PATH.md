@@ -55,6 +55,31 @@ spread out and **cut corners along a racing line**.
   across many maps (fits the GemCraft "many levels" idea).
 - Limits: does not stop bugs by itself.
 
+## Decided: Option A, mazing
+
+- **Replaces the current map**: mazing is the core of the game.
+- **Wide corridors**: a designed route 3–4 tiles wide, from spawner to
+  castle. You maze inside it; outside it is grass for normal planting.
+- **Towers block** the route, and so do **cheap tile walls**: no
+  personality, they look like plain map tiles (a raised dirt/stone tile).
+- **Smooth diagonals**: bugs take the truly shortest route and cut corners,
+  but can't squeeze diagonally between two touching blockers.
+- Rule: you can never fully block the route (placement refused if it would).
+
+### Build plan (one step at a time, each committed)
+1. New map data: corridor tiles instead of a waypoint line.
+2. Flow field in `src/game/`: for every corridor tile, distance to the
+   castle and next step (Dijkstra with diagonal cost √2), recomputed when
+   something is placed or sold. Headless-tested.
+3. Bug movement follows the flow field, steering smoothly toward the next
+   tile centers (corner cutting); "First"/"Last" targeting uses distance
+   to the castle instead of distance along the line.
+4. Placement: towers and walls allowed in the corridor unless they would
+   close the route; walls added to the build panel.
+5. Renderer: draw the corridor ground, walls, and (optional) a faint arrow
+   preview of the current route.
+6. Bots and balance re-check.
+
 ## These combine
 
 B and C fit together naturally. A is the big one and changes the game's
