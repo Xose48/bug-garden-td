@@ -90,6 +90,8 @@ Core principles:
   money) and one passive (pays out by itself).
   Balance: building Hives must out-earn not building them (a real
   investment), but never runaway money like fully invested Bloons TD6 banks.
+- Difficulties per map (Bloons style): easy lets you spam Hives; the
+  hardest may need a win with no Hives at all. Details in docs/HIVE.md.
 - Economy: normal income (kill gold, wave bonuses) should itself grow in an
   interesting way over a game, so progression works even with just one Hive
   (likely all you can afford on a really hard level).
