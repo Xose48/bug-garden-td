@@ -90,6 +90,8 @@ Core principles:
   money) and one passive (pays out by itself).
   Balance: building Hives must out-earn not building them (a real
   investment), but never runaway money like fully invested Bloons TD6 banks.
+- GemCraft inspiration: lots of levels with real variety, many different
+  ways to play them, and difficulty modifiers you can stack.
 - Difficulties per map (Bloons style): easy lets you spam Hives; the
   hardest may need a win with no Hives at all. Details in docs/HIVE.md.
 - Economy: normal income (kill gold, wave bonuses) should itself grow in an

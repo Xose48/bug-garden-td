@@ -18,7 +18,7 @@ Guiding ideas:
 - All three paths should be good, for different bugs/situations, so the
   choice depends on the wave mix and on your other towers.
 
-Cost scale: see "Decided" below. Selling refunds 70% of everything spent,
+Cost scale: see "Decided" below. Selling refunds 90% of everything spent,
 as today.
 
 ## 🌿 Thornbush: physical, hitscan, fast light hits
@@ -28,18 +28,18 @@ as today.
 | | Path A: Bramble Storm (crowds) | Path B: Ironwood (tough bugs) | Path C: Briar Patch (traps) |
 |---|---|---|---|
 | Idea | More targets per shot | Bigger, armor-piercing hits | Thorns left on the path hurt whatever walks over them |
-| Tier 3 | **Twin Thorns**: each shot also hits a second bug | **Barbed Thorns**: ignores physical resistance (cockroach and brood beetle take full damage) | **Caltrops**: every few seconds drops a thorn patch on the path in range; bugs crossing it take damage |
+| Tier 3 | **Twin Thorns**: each shot also hits a second bug | **Barbed Thorns**: ignores physical resistance (cockroach and brood beetle take full damage) | **Caltrops**: every few seconds drops a thorn patch on the path in range; bugs crossing it take damage and can't regen for a moment |
 | Tier 4 | **Thorn Storm**: each shot hits up to 4 bugs | **Impaler**: every 5th shot is a huge spike (×8 damage) | **Bramble Thicket**: patches last longer, are bigger, and briefly snag (slow) bugs |
 
 ## ❄️ Frostbloom: frost, slows, travelling shard
 
-**Tier 2: Colder Bloom.** Slow 40% → 45%, +0.2 range.
+**Tier 2: Colder Bloom.** Slow 40% → 48%, +0.2 range.
 
 | | Path A: Permafrost (control) | Path B: Shatter (setup for damage) | Path C: Winter Aura (zone) |
 |---|---|---|---|
 | Idea | Stronger, wider crowd control | Turns frost into damage for the other towers | Stops shooting; chills everything around it |
 | Tier 3 | **Frost Burst**: shard bursts on hit, slowing nearby bugs too | **Brittle**: slowed bugs take +15% damage from every tower | **Chill Aura**: every bug in range is constantly slowed 25% (no shards) |
-| Tier 4 | **Glacier**: every 4th shard freezes its target solid for 1 s (snails: 0.5 s) | **Shatter**: hitting a slowed bug deals a frost explosion around it | **Blizzard**: every few seconds a storm damages every bug in range |
+| Tier 4 | **Glacier**: every 4th shard freezes its target solid for 1 s (snails: 0.5 s) | **Shatter**: hitting a slowed bug deals a frost explosion around it | **Blizzard**: every few seconds a random bug in range gets frozen |
 
 ## 🌻 Sunflower: fire beam that heats up, shortest range
 
@@ -59,9 +59,8 @@ and a support path).
 ## Decided
 
 - **Three paths per tower** (A, B, C), splitting at tier 3.
-- **Paths are partly combinable.** Proposed rule with three paths (Bloons
-  style, needs your OK): one path can go to tier 4, a second path to tier 3,
-  and the third stays closed.
+- **Paths are partly combinable** (Bloons style): one path can go to tier 4,
+  a second path to tier 3, and the third stays closed.
 - **Upgrade any time**, even mid-wave.
 - **Every tier changes the tower's look** (tier 2 a bit bigger, each path
   its own look at tiers 3 and 4).
@@ -72,5 +71,4 @@ and a support path).
 
 ## Still open
 
-- The combination rule above for three paths.
 - Do the path ideas feel right per tower? Any you'd swap?

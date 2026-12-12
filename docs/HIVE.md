@@ -19,7 +19,7 @@ Balance rules (from our talks):
 - Cost: about 75 gold, a bit more than a Sunflower.
 - Makes **12 honey gold per wave, trickled out during the wave** (a little
   every few seconds while bugs are walking). It pays for itself in about
-  6 waves, so an early Hive is a real choice in a 10-wave game.
+  6 waves, so an early Hive is a real choice in a 10-wave game (wave amount still tbd).
 - No attack: pure economy.
 
 ## Tier 2: Bigger Hive
@@ -31,8 +31,8 @@ Balance rules (from our talks):
 | | Path A: Beekeeper (active) | Path B: Busy Colony (passive) | Path C: Pollinator (support) |
 |---|---|---|---|
 | Idea | Pays more, but you have to tap to collect | Pays less, but by itself | Trades some honey for helping nearby plants; still no attack |
-| Tier 3 | **Honeycombs**: instead of trickling automatically, the hive drops honeycombs on the map during the wave. Tap one to collect it at full value; untapped combs collect themselves after a while at half value | **Nectar Trail**: +1 gold for every bug killed within 2 tiles of the hive, on top of the wave honey | **Pollen Cloud**: towers within 2 tiles attack 10% faster; honey drops to half |
-| Tier 4 | **Royal Jelly**: combs come faster, and sometimes a golden comb appears worth ×5 | **Honey Stores**: at the end of a wave, also pays 5% of your banked gold (capped at +30 per wave) | **Queen's Blessing**: nearby towers +20% attack speed and +0.3 range |
+| Tier 3 | **Honeycombs**: instead of trickling automatically, the hive drops honeycombs on the map during the wave. Tap one to collect it at full value; untapped combs collect themselves after a while at half value | **Nectar Trail**: +1 gold for every bug killed by a tower within the range of the hive, on top of the wave honey | **Pollen Cloud**: towers within 2 tiles attack 10% faster; it barely makes more money vs T2 |
+| Tier 4 | **Royal Jelly**: combs come faster, and sometimes a golden comb appears worth ×5 | **Honey Stores**: at the end of a wave, also pays 5% of your banked gold (capped at +50 per wave) | **Queen's Blessing**: nearby towers +20% attack speed, +0.3 range and 1 pierce armor (ideally a super endgame ultrasetup could have up to ~9 flat pierce so work on what those numbers mean on armor) |
 
 The active path should earn clearly more if you collect diligently, maybe
 +40–60%, without feeling mandatory.
