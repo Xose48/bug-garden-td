@@ -52,6 +52,12 @@ Core principles:
   - Victory / defeat screen with "Play again".
   - Balance check: `npm run check` runs bot playtests (no towers, single
     tower types, mixed, mixed + calling early).
+- Look: textured grass (blades, flowers, soft patches) and a worn dirt path
+  (grit, pebbles, footprints, trodden middle, rough edges with grass tufts),
+  pre-drawn once. A 3-tile brick castle with a roofed tower, torch and gate
+  stands over the path's end; no planting on its tiles.
+- Difficulty (for now): 30 lives, bug HP ×2 (`hpMultiplier`) to make the game
+  very hard on purpose while the towers get developed.
 - Feedback ("juice"): simple soft shadows under everything; towers recoil
   when firing; hit flash; on death a squish, a pop ring and particles, a
   floating "+gold" number, and a corpse that lies 10 s then fades.

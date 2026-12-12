@@ -94,7 +94,8 @@ export function towerAt(state, col, row) {
 export function canPlace(state, col, row) {
   const { cols, rows, pathTiles } = state.map;
   const inside = col >= 0 && row >= 0 && col < cols && row < rows;
-  return inside && !pathTiles.has(`${col},${row}`) && !towerAt(state, col, row);
+  const underCastle = CONFIG.map.castleTiles.some(([c, r]) => c === col && r === row);
+  return inside && !underCastle && !pathTiles.has(`${col},${row}`) && !towerAt(state, col, row);
 }
 
 // Returns the new tower, or null if the spot is taken or gold is short.
@@ -140,8 +141,8 @@ export function spawnEnemy(state, type, dist = 0, lane = null) { // default para
   const enemy = {
     id: state.nextId++,
     type,
-    hp: def.hp,
-    maxHp: def.hp,
+    hp: def.hp * CONFIG.hpMultiplier,
+    maxHp: def.hp * CONFIG.hpMultiplier,
     speed: def.speed,
     dist,             // tiles walked along the path: the bug's "progress"
     lane: lane ?? (def.swarm ? (state.rng() - 0.5) * 0.6 : 0),

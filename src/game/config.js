@@ -6,7 +6,10 @@ export const CONFIG = {
   TICK: 1 / 60,
 
   startGold: 100,
-  startLives: 10,
+  startLives: 30,
+  // Every bug's HP is multiplied by this. Turned up to make the game very
+  // hard on purpose while the towers get developed.
+  hpMultiplier: 2,
   sellRefund: 0.7, // selling a tower gives back 70% of its cost
 
   // Targeting priorities a tower can use. First = furthest along the path,
@@ -79,8 +82,9 @@ export const CONFIG = {
     // Continuous fire beam on one bug, heating up the longer it holds on.
     // Short range; weak against swarms, deadly against tough single bugs.
     sunflower: {
-      name: 'Sunflower', element: 'fire', cost: 60, range: 2.0,
-      attack: 'beam', dpsStart: 3, dpsMax: 12, rampTime: 2.5, // 3 -> 12 dmg/s over 2.5 s
+      name: 'Sunflower', element: 'fire', cost: 60, range: 1.8,
+      // Range cut 2.0 -> 1.8 means ~11% less time on each bug: damage +11% to match.
+      attack: 'beam', dpsStart: 3.3, dpsMax: 13.3, rampTime: 2.5, // 3.3 -> 13.3 dmg/s over 2.5 s
       blurb: 'Sun beam, heats up',
     },
   },
@@ -149,6 +153,11 @@ export const CONFIG = {
     waypoints: [
       [0, 0], [2, 0], [2, 8], [5, 8], [5, 3], [8, 3], [8, 9],
       [12, 9], [12, 0], [16, 0], [16, 9], [17, 9],
+    ],
+    // The castle stands on the last path tile and the grass above it:
+    // no planting on these tiles.
+    castleTiles: [
+      [17, 7], [17, 8], [17, 9],
     ],
   },
 };

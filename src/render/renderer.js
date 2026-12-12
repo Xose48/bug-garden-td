@@ -5,11 +5,13 @@ import { pointAtDistance } from '../game/path.js'; // pure helper, safe to share
 import { CONFIG } from '../game/config.js';
 import { drawBug, BUG_SIZE } from './bugs.js';
 import { createEffects } from './effects.js';
+import { buildTerrain } from './terrain.js';
 
 export function createRenderer(canvas) {
   const ctx = canvas.getContext('2d');
   const effects = createEffects();
   let tile = 40; // pixels per tile, recomputed on resize
+  let terrain = null, terrainTile = 0; // cached ground image and its tile size
 
   // Fit the canvas to its container, keeping the map's aspect ratio.
   // devicePixelRatio > 1 on phones/retina screens: draw at full sharpness.
@@ -29,16 +31,19 @@ export function createRenderer(canvas) {
   // view = UI-only info, e.g. { selected: { col, row } }. Not game state.
   function draw(state, view = {}) {
     effects.sync(state); // pick up kills, advance particles and corpses
-    drawGrass(state);
-    drawPath(state);
-    const wps = state.map.waypoints;
-    drawSpawner(wps[0], state.time);
-    drawCastle(wps[wps.length - 1]);
+    // Textured grass + path, pre-drawn once per tile size (see terrain.js).
+    if (!terrain || terrainTile !== tile) {
+      terrain = buildTerrain(state.map, tile, window.devicePixelRatio || 1);
+      terrainTile = tile;
+    }
+    ctx.drawImage(terrain, 0, 0, tile * state.map.cols, tile * state.map.rows);
+    drawSpawner(state.map.waypoints[0], state.time);
     if (view.selected) drawSelection(state, view.selected, view.preview);
     effects.drawGround(ctx, tile, px); // corpses lie under everything alive
     for (const t of state.towers) drawTower(state, t);
     // Draw the bugs furthest behind first, so leaders are on top.
     for (const e of [...state.enemies].sort((a, b) => a.dist - b.dist)) drawEnemy(state, e);
+    drawCastle(state.time); // after the bugs: they walk in through its gate
     for (const t of state.towers) if (t.type === 'sunflower') drawBeam(state, t);
     for (const p of state.projectiles) drawProjectile(p);
     for (const e of state.enemies) drawHealthBar(e);
@@ -229,37 +234,160 @@ export function createRenderer(canvas) {
     circle(x, y, tile * 0.1);
   }
 
-  // A small stone keep with a red flag: the base you defend.
-  function drawCastle([c, r]) {
-    const x = px(c), y = px(r), s = tile;
-    ctx.fillStyle = 'rgba(0,0,0,0.2)';
-    ellipse(x, y + s * 0.38, s * 0.5, s * 0.14);
-    // Keep body and three battlements on top.
-    ctx.fillStyle = '#9aa0a8';
-    ctx.fillRect(x - s * 0.4, y - s * 0.25, s * 0.8, s * 0.62);
-    for (const dx of [-0.4, -0.08, 0.24]) ctx.fillRect(x + dx * s, y - s * 0.4, s * 0.16, s * 0.16);
-    ctx.fillStyle = '#80868e';                            // darker side for depth
-    ctx.fillRect(x + s * 0.22, y - s * 0.25, s * 0.18, s * 0.62);
-    // Arched door.
-    ctx.fillStyle = '#4a3322';
+  // The castle you defend: a brick keep with a tall roofed tower, standing
+  // over the last tiles of the path (see CONFIG.map.castleTiles). The path
+  // runs into its gate. Coordinates below are in tiles; T() turns them
+  // into pixels (tile edges, not centers).
+  function drawCastle(time) {
+    const T = (v) => v * tile;
+    const left = 16.8, right = 18, ground = 10;
+
+    // Soft shadow on the grass to the lower left.
+    ctx.fillStyle = 'rgba(0,0,0,0.22)';
+    ellipse(T(16.95), T(9.85), T(0.35), T(0.5));
+
+    // Main keep with battlements.
+    brickWall(left, 8.4, right - left, ground - 8.4, 28);
+    battlements(left, 8.4, right - left);
+    // Tall tower rising from the keep, with its own battlements and a roof.
+    brickWall(17.08, 7.45, 0.72, 0.95, 32);
+    battlements(17.08, 7.45, 0.72);
+    ctx.fillStyle = '#8a2f2a';                       // pointed slate-red roof
     ctx.beginPath();
-    ctx.arc(x - s * 0.04, y + s * 0.15, s * 0.12, Math.PI, 0);
-    ctx.lineTo(x + s * 0.08, y + s * 0.37);
-    ctx.lineTo(x - s * 0.16, y + s * 0.37);
+    ctx.moveTo(T(17.0), T(7.3));
+    ctx.lineTo(T(17.44), T(6.75));
+    ctx.lineTo(T(17.88), T(7.3));
     ctx.fill();
-    // Flag pole and flag.
-    ctx.strokeStyle = '#5b4636';
-    ctx.lineWidth = Math.max(1, s * 0.04);
+    ctx.fillStyle = 'rgba(0,0,0,0.25)';              // its shaded right half
     ctx.beginPath();
-    ctx.moveTo(x, y - s * 0.4);
-    ctx.lineTo(x, y - s * 0.78);
+    ctx.moveTo(T(17.44), T(6.75));
+    ctx.lineTo(T(17.88), T(7.3));
+    ctx.lineTo(T(17.44), T(7.3));
+    ctx.fill();
+
+    // Waving flag on the roof tip.
+    ctx.strokeStyle = '#4a3828';
+    ctx.lineWidth = Math.max(1, T(0.035));
+    ctx.beginPath();
+    ctx.moveTo(T(17.44), T(6.78));
+    ctx.lineTo(T(17.44), T(6.45));
     ctx.stroke();
+    const wave = Math.sin(time * 5) * T(0.03);
     ctx.fillStyle = '#e04848';
     ctx.beginPath();
-    ctx.moveTo(x, y - s * 0.78);
-    ctx.lineTo(x + s * 0.3, y - s * 0.68);
-    ctx.lineTo(x, y - s * 0.58);
+    ctx.moveTo(T(17.44), T(6.45));
+    ctx.quadraticCurveTo(T(17.58), T(6.47) + wave, T(17.72), T(6.52));
+    ctx.quadraticCurveTo(T(17.58), T(6.57) - wave, T(17.44), T(6.6));
     ctx.fill();
+
+    // Glowing windows: arrow slits in the keep, a round-topped one up top.
+    const glow = 0.75 + 0.25 * Math.sin(time * 3);
+    ctx.fillStyle = `rgba(255,190,90,${glow})`;
+    for (const [wx, wy, ww, wh] of [[17.0, 8.65, 0.07, 0.22], [17.82, 8.65, 0.07, 0.22], [17.38, 7.7, 0.12, 0.2]]) {
+      ctx.fillRect(T(wx), T(wy), T(ww), T(wh));
+    }
+
+    // Gate where the path enters: dark arch with a wooden portcullis.
+    const gx = 17.42, gw = 0.5, gTop = 9.2;
+    ctx.fillStyle = '#5a5048';                       // stone arch frame
+    archPath(gx, gw + 0.12, gTop - 0.06);
+    ctx.fill();
+    ctx.fillStyle = '#1e140c';                       // dark inside
+    archPath(gx, gw, gTop);
+    ctx.fill();
+    ctx.save();
+    archPath(gx, gw, gTop);
+    ctx.clip();                                      // keep the bars inside the arch
+    ctx.strokeStyle = '#6b4a2a';
+    ctx.lineWidth = Math.max(1, T(0.035));
+    for (let i = 1; i < 5; i++) {
+      const bx = T(gx - gw / 2 + (gw * i) / 5);
+      ctx.beginPath(); ctx.moveTo(bx, T(gTop)); ctx.lineTo(bx, T(9.75)); ctx.stroke();
+    }
+    for (const by of [9.45, 9.65]) {
+      ctx.beginPath(); ctx.moveTo(T(gx - gw / 2), T(by)); ctx.lineTo(T(gx + gw / 2), T(by)); ctx.stroke();
+    }
+    ctx.restore();
+
+    // Torch beside the gate, flickering.
+    const flick = 0.8 + 0.2 * Math.sin(time * 17) * Math.sin(time * 7);
+    const tx = T(16.98), ty = T(9.35);
+    const g = ctx.createRadialGradient(tx, ty, 0, tx, ty, T(0.35));
+    g.addColorStop(0, `rgba(255,170,60,${0.45 * flick})`);
+    g.addColorStop(1, 'rgba(255,170,60,0)');
+    ctx.fillStyle = g;
+    circle(tx, ty, T(0.35));
+    ctx.fillStyle = '#4a3828';
+    ctx.fillRect(tx - T(0.02), ty, T(0.04), T(0.14));
+    ctx.fillStyle = '#ffb347';
+    ellipse(tx, ty - T(0.02), T(0.045) * flick, T(0.08) * flick);
+    ctx.fillStyle = '#fff2b0';
+    ellipse(tx, ty, T(0.02), T(0.035));
+
+    // A bit of moss creeping up the bottom corner.
+    ctx.fillStyle = 'rgba(70,120,50,0.8)';
+    for (const [mx, my, mr] of [[16.84, 9.92, 0.08], [16.9, 9.82, 0.06], [16.85, 9.72, 0.05], [17.92, 9.9, 0.07]]) {
+      circle(T(mx), T(my), T(mr));
+    }
+
+    // Helpers, scoped to the castle.
+    function brickWall(x, y, w, h, hue) {
+      const bh = 0.13, bw = 0.26; // brick size in tiles
+      ctx.fillStyle = '#5c544c';  // mortar
+      ctx.fillRect(T(x), T(y), T(w), T(h));
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(T(x), T(y), T(w), T(h));
+      ctx.clip();
+      const gap = Math.max(1, T(0.018));
+      for (let row = 0; y + row * bh < y + h; row++) {
+        const offset = row % 2 ? bw / 2 : 0;  // staggered rows, like real bricks
+        for (let col = -1; x + col * bw < x + w; col++) {
+          const light = 52 + noise(row, col + Math.round(x * 10)) * 14;
+          ctx.fillStyle = `hsl(${hue}, 12%, ${light}%)`;
+          ctx.fillRect(T(x + col * bw + offset) + gap / 2, T(y + row * bh) + gap / 2, T(bw) - gap, T(bh) - gap);
+        }
+      }
+      // Lighting from the top-left: lighter left, darker right edge.
+      const shade = ctx.createLinearGradient(T(x), 0, T(x + w), 0);
+      shade.addColorStop(0, 'rgba(255,255,255,0.12)');
+      shade.addColorStop(0.6, 'rgba(0,0,0,0)');
+      shade.addColorStop(1, 'rgba(0,0,0,0.3)');
+      ctx.fillStyle = shade;
+      ctx.fillRect(T(x), T(y), T(w), T(h));
+      ctx.restore();
+      ctx.strokeStyle = 'rgba(40,30,25,0.8)';  // outline
+      ctx.lineWidth = Math.max(1, T(0.025));
+      ctx.strokeRect(T(x), T(y), T(w), T(h));
+    }
+
+    function battlements(x, y, w) {
+      const n = Math.max(2, Math.round(w / 0.22)), mw = w / (n * 2 - 1);
+      for (let i = 0; i < n; i++) {
+        const mx = x + i * 2 * mw;
+        ctx.fillStyle = i === n - 1 ? '#7d746b' : '#958b81';
+        ctx.fillRect(T(mx), T(y - 0.16), T(mw), T(0.17));
+        ctx.strokeStyle = 'rgba(40,30,25,0.8)';
+        ctx.lineWidth = Math.max(1, T(0.02));
+        ctx.strokeRect(T(mx), T(y - 0.16), T(mw), T(0.17));
+      }
+    }
+
+    function archPath(cx, w, top) {
+      ctx.beginPath();
+      ctx.moveTo(T(cx - w / 2), T(ground));
+      ctx.lineTo(T(cx - w / 2), T(top + w / 2));
+      ctx.arc(T(cx), T(top + w / 2), T(w / 2), Math.PI, 0);
+      ctx.lineTo(T(cx + w / 2), T(ground));
+      ctx.closePath();
+    }
+  }
+
+  // Cheap repeatable "random" in 0..1 for a pair of numbers (same input,
+  // same output), so brick colours don't flicker between frames.
+  function noise(a, b) {
+    const n = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
+    return n - Math.floor(n);
   }
 
   // Any bug: place and rotate it to face its walking direction, then draw it.
