@@ -2,21 +2,18 @@
 // Rendering and UI only read it; only sim.js changes it.
 
 import { CONFIG } from './config.js';
-import { pathTiles, pathLength } from './path.js';
+import { parseMap, computeField } from './path.js';
 import { createRng } from './rng.js';
 
 export function createGame(seed = 1) {
+  const map = parseMap(CONFIG.map.layout); // { cols, rows, dirt, spawn, goal }
+  map.blocked = new Set();                 // dirt tiles with a tower or wall on them
+  map.field = computeField(map, map.blocked); // distance to the castle per tile
   return {
     time: 0,                 // seconds of game time elapsed
     gold: CONFIG.startGold,
     lives: CONFIG.startLives,
-    map: {
-      cols: CONFIG.map.cols,
-      rows: CONFIG.map.rows,
-      waypoints: CONFIG.map.waypoints,
-      pathTiles: pathTiles(CONFIG.map.waypoints),
-      length: pathLength(CONFIG.map.waypoints),
-    },
+    map,
     towers: [],
     enemies: [],
     projectiles: [],

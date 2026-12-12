@@ -1,4 +1,4 @@
-// The static ground: textured grass and a worn dirt path.
+// The static ground: textured grass and the worn dirt corridor.
 // It never changes during a game, so it is drawn ONCE into an off-screen
 // canvas (re-drawn only when the tile size changes) and each frame just
 // copies that image: much cheaper than redrawing thousands of grass blades.
@@ -6,11 +6,13 @@
 // Uses the seeded rng so the texture looks the same every time (no
 // "shimmering" when the window is resized).
 
-import { pointAtDistance, pathLength } from '../game/path.js';
+import { key } from '../game/path.js';
 import { createRng } from '../game/rng.js';
 
+const EDGE = '#9a7048', DIRT = '#c99a62';
+
 export function buildTerrain(map, tile, dpr) {
-  const { cols, rows, waypoints } = map;
+  const { cols, rows, dirt } = map;
   const w = cols * tile, h = rows * tile;
   const canvas = document.createElement('canvas'); // never added to the page
   canvas.width = w * dpr;
@@ -19,10 +21,22 @@ export function buildTerrain(map, tile, dpr) {
   ctx.scale(dpr, dpr);
   const rand = createRng(7);
   const between = (a, b) => a + rand() * (b - a);
-  const P = (v) => (v + 0.5) * tile; // tile center coordinate -> pixels
+
+  // Every dirt tile, and every border where dirt meets grass (not the map
+  // edge: there the dirt just runs off-screen).
+  const dirtTiles = [...dirt].map((k) => k.split(',').map(Number)); // "3,4" -> [3, 4]
+  const isDirt = (c, r) => dirt.has(key(c, r));
+  const inside = (c, r) => c >= 0 && r >= 0 && c < cols && r < rows;
+  const borders = []; // { x, y } start in pixels, { dx, dy } along, { nx, ny } outwards
+  for (const [c, r] of dirtTiles) {
+    if (inside(c, r - 1) && !isDirt(c, r - 1)) borders.push({ x: c * tile, y: r * tile, dx: 1, dy: 0, nx: 0, ny: -1 });
+    if (inside(c, r + 1) && !isDirt(c, r + 1)) borders.push({ x: c * tile, y: (r + 1) * tile, dx: 1, dy: 0, nx: 0, ny: 1 });
+    if (inside(c - 1, r) && !isDirt(c - 1, r)) borders.push({ x: c * tile, y: r * tile, dx: 0, dy: 1, nx: -1, ny: 0 });
+    if (inside(c + 1, r) && !isDirt(c + 1, r)) borders.push({ x: (c + 1) * tile, y: r * tile, dx: 0, dy: 1, nx: 1, ny: 0 });
+  }
 
   drawGrass();
-  drawPath();
+  drawDirt();
   drawEdgeTufts();
   return canvas;
 
@@ -79,54 +93,78 @@ export function buildTerrain(map, tile, dpr) {
     }
   }
 
-  // ---------- Dirt path ----------
-  function drawPath() {
-    // Worn, darker grass just around the path.
-    strokePath(ctx, tile * 1.08, 'rgba(70,95,35,0.28)');
+  // ---------- Dirt corridor ----------
+  function drawDirt() {
+    // Worn, darker grass just around the dirt.
+    ctx.fillStyle = 'rgba(70,95,35,0.28)';
+    for (const b of borders) {
+      ctx.fillRect(b.x + Math.min(0, b.nx) * tile * 0.12, b.y + Math.min(0, b.ny) * tile * 0.12,
+        b.dx * tile + Math.abs(b.nx) * tile * 0.12, b.dy * tile + Math.abs(b.ny) * tile * 0.12);
+    }
 
-    // The path is built on its own layer so the texture can be clipped to it.
+    // The dirt is built on its own layer so the texture can be clipped to it.
     const layer = document.createElement('canvas');
     layer.width = canvas.width;
     layer.height = canvas.height;
     const lc = layer.getContext('2d');
     lc.scale(dpr, dpr);
 
-    // Shape: edge and dirt strokes, plus random bumps so the border is rough.
-    strokePath(lc, tile * 0.9, '#9a7048');
-    bumpsAlongPath(lc, 0.42, 0.05, 0.1, '#9a7048');
-    strokePath(lc, tile * 0.72, '#c99a62');
-    bumpsAlongPath(lc, 0.34, 0.04, 0.09, '#c99a62');
+    // Shape: dark edge colour under every dirt tile, then lighter dirt on top
+    // pulled in a little from the borders, so a darker rim shows there.
+    lc.fillStyle = EDGE;
+    for (const [c, r] of dirtTiles) lc.fillRect(c * tile, r * tile, tile, tile);
+    lc.fillStyle = DIRT;
+    const inset = tile * 0.09;
+    for (const [c, r] of dirtTiles) {
+      const top = inside(c, r - 1) && !isDirt(c, r - 1) ? inset : 0;
+      const bottom = inside(c, r + 1) && !isDirt(c, r + 1) ? inset : 0;
+      const left = inside(c - 1, r) && !isDirt(c - 1, r) ? inset : 0;
+      const right = inside(c + 1, r) && !isDirt(c + 1, r) ? inset : 0;
+      lc.fillRect(c * tile + left, r * tile + top, tile - left - right, tile - top - bottom);
+    }
+    // Rough borders: random bumps poking out (edge colour) and in (dirt colour).
+    for (const b of borders) {
+      for (let t = 0; t <= 1; t += 0.12) {
+        const x = b.x + b.dx * t * tile, y = b.y + b.dy * t * tile;
+        lc.fillStyle = EDGE;
+        dot(x + b.nx * tile * 0.02, y + b.ny * tile * 0.02, tile * between(0.04, 0.09), lc);
+        lc.fillStyle = DIRT;
+        dot(x - b.nx * inset, y - b.ny * inset, tile * between(0.03, 0.08), lc);
+      }
+    }
 
-    // "source-atop": from here on, paint only where the path already is.
+    // "source-atop": from here on, paint only where the dirt already is.
     lc.globalCompositeOperation = 'source-atop';
-    // Light and dark blotches in the dirt.
-    for (let i = 0; i < cols * rows * 0.8; i++) {
-      const x = between(0, w), y = between(0, h), rad = tile * between(0.15, 0.5);
+    const inDirtTile = () => { // a random point inside a random dirt tile
+      const [c, r] = dirtTiles[Math.floor(rand() * dirtTiles.length)];
+      return { x: (c + rand()) * tile, y: (r + rand()) * tile };
+    };
+    // Light and dark blotches.
+    for (let i = 0; i < dirtTiles.length * 1.5; i++) {
+      const { x, y } = inDirtTile(), rad = tile * between(0.15, 0.5);
       lc.fillStyle = rand() < 0.5 ? 'rgba(120,80,40,0.16)' : 'rgba(240,210,160,0.16)';
       lc.beginPath();
       lc.ellipse(x, y, rad, rad * between(0.5, 1), between(0, 3), 0, Math.PI * 2);
       lc.fill();
     }
-    // Trodden middle: many feet have packed it down darker.
-    strokePath(lc, tile * 0.4, 'rgba(110,70,35,0.14)');
     // Grit: lots of tiny dark and light specks.
-    for (let i = 0; i < cols * rows * 60; i++) {
+    for (let i = 0; i < dirtTiles.length * 50; i++) {
+      const { x, y } = inDirtTile();
       lc.fillStyle = rand() < 0.6 ? 'rgba(90,55,25,0.35)' : 'rgba(255,235,200,0.35)';
       const s = Math.max(1, tile * between(0.015, 0.03));
-      lc.fillRect(between(0, w), between(0, h), s, s);
+      lc.fillRect(x, y, s, s);
     }
-    // Little footprint marks: pairs of dots, facing along the path.
-    const length = pathLength(waypoints);
-    for (let d = 0; d < length; d += between(0.12, 0.3)) {
-      const { x, y, nx, ny } = alongPath(d, between(-0.25, 0.25));
+    // Little footprint marks: pairs of dots, any direction (bugs go everywhere).
+    for (let i = 0; i < dirtTiles.length * 4; i++) {
+      const { x, y } = inDirtTile(), a = between(0, Math.PI * 2);
+      const nx = Math.cos(a) * tile * 0.03, ny = Math.sin(a) * tile * 0.03;
       lc.fillStyle = 'rgba(80,50,20,0.22)';
-      dot(x + nx * tile * 0.03, y + ny * tile * 0.03, tile * 0.018, lc);
-      dot(x - nx * tile * 0.03, y - ny * tile * 0.03, tile * 0.018, lc);
+      dot(x + nx, y + ny, tile * 0.018, lc);
+      dot(x - nx, y - ny, tile * 0.018, lc);
     }
     // Pebbles: small stones with a shadow and a highlight.
-    for (let d = 0; d < length; d += between(0.25, 0.7)) {
-      const { x, y } = alongPath(d, between(-0.38, 0.38));
-      const r = tile * between(0.03, 0.06);
+    for (let i = 0; i < dirtTiles.length * 0.9; i++) {
+      const { x, y } = inDirtTile(), r = tile * between(0.03, 0.06);
       lc.fillStyle = 'rgba(60,40,20,0.35)';
       lc.beginPath(); lc.ellipse(x + r * 0.3, y + r * 0.4, r, r * 0.7, 0, 0, Math.PI * 2); lc.fill();
       lc.fillStyle = `hsl(${between(25, 40)}, 15%, ${between(55, 72)}%)`;
@@ -134,84 +172,32 @@ export function buildTerrain(map, tile, dpr) {
       lc.fillStyle = 'rgba(255,255,255,0.4)';
       dot(x - r * 0.3, y - r * 0.3, r * 0.3, lc);
     }
-    // Inner shadow along the top-left edge: the path sits slightly lower.
-    lc.lineJoin = 'round';
-    lc.lineCap = 'round';
-    lc.save();
-    lc.translate(-tile * 0.04, -tile * 0.04);
-    lc.globalCompositeOperation = 'source-atop';
-    strokeRing(lc, 'rgba(60,35,15,0.25)');
-    lc.restore();
+    // Shadow along top and left borders: the dirt sits slightly lower.
+    lc.fillStyle = 'rgba(60,35,15,0.22)';
+    for (const b of borders) {
+      if (b.ny === -1) lc.fillRect(b.x, b.y, tile, tile * 0.1);
+      if (b.nx === -1) lc.fillRect(b.x, b.y, tile * 0.1, tile);
+    }
 
     ctx.drawImage(layer, 0, 0, w, h);
   }
 
-  // Grass tufts overhanging the path border.
+  // Grass tufts overhanging the dirt borders.
   function drawEdgeTufts() {
-    const length = pathLength(waypoints);
     ctx.lineCap = 'round';
     ctx.lineWidth = Math.max(1, tile * 0.035);
-    for (let d = 0; d < length; d += between(0.15, 0.4)) {
-      const side = rand() < 0.5 ? -1 : 1;
-      const { x, y } = alongPath(d, side * between(0.4, 0.47));
-      ctx.strokeStyle = rand() < 0.5 ? '#5a9e46' : '#7cc260';
-      for (let k = 0; k < 3; k++) {
-        const lean = tile * (k - 1) * 0.05;
-        ctx.beginPath();
-        ctx.moveTo(x, y);
-        ctx.lineTo(x + lean, y - tile * between(0.08, 0.14));
-        ctx.stroke();
+    for (const b of borders) {
+      for (let t = between(0, 0.3); t < 1; t += between(0.3, 0.6)) {
+        const x = b.x + b.dx * t * tile - b.nx * tile * 0.03;
+        const y = b.y + b.dy * t * tile - b.ny * tile * 0.03;
+        ctx.strokeStyle = rand() < 0.5 ? '#5a9e46' : '#7cc260';
+        for (let k = 0; k < 3; k++) {
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x + tile * (k - 1) * 0.05, y - tile * between(0.08, 0.14));
+          ctx.stroke();
+        }
       }
-    }
-  }
-
-  // ---------- Helpers ----------
-
-  // A point on the path at distance d, shifted sideways by `lane` tiles.
-  // Also returns the sideways (normal) direction nx, ny.
-  function alongPath(d, lane) {
-    const a = pointAtDistance(waypoints, d - 0.05);
-    const b = pointAtDistance(waypoints, d + 0.05);
-    const p = pointAtDistance(waypoints, d);
-    const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-    const nx = -(b.y - a.y) / len, ny = (b.x - a.x) / len;
-    return { x: P(p.x + nx * lane), y: P(p.y + ny * lane), nx, ny };
-  }
-
-  function bumpsAlongPath(c, lane, rMin, rMax, color) {
-    c.fillStyle = color;
-    const length = pathLength(waypoints);
-    for (let d = 0; d < length; d += 0.12) {
-      for (const side of [-1, 1]) {
-        const { x, y } = alongPath(d, side * lane);
-        dot(x, y, tile * between(rMin, rMax), c);
-      }
-    }
-  }
-
-  function strokePath(c, width, color) {
-    c.lineJoin = 'round';
-    c.lineCap = 'round';
-    c.lineWidth = width;
-    c.strokeStyle = color;
-    c.beginPath();
-    waypoints.forEach(([col, row], i) => (i === 0 ? c.moveTo(P(col), P(row)) : c.lineTo(P(col), P(row))));
-    c.stroke();
-  }
-
-  // A thin line around the dirt border (used for the inner shadow).
-  function strokeRing(c, color) {
-    c.globalCompositeOperation = 'source-atop';
-    c.lineWidth = tile * 0.06;
-    c.strokeStyle = color;
-    const length = pathLength(waypoints);
-    for (const side of [-1, 1]) {
-      c.beginPath();
-      for (let d = 0; d <= length; d += 0.1) {
-        const { x, y } = alongPath(d, side * 0.4);
-        if (d === 0) c.moveTo(x, y); else c.lineTo(x, y);
-      }
-      c.stroke();
     }
   }
 

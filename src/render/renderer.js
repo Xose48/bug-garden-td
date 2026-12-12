@@ -1,7 +1,7 @@
 // Draws the game state onto a <canvas>. Reads state, never changes it.
 // The only place that converts tile units to pixels.
 
-import { pointAtDistance } from '../game/path.js'; // pure helper, safe to share
+import { routeFrom } from '../game/path.js'; // pure helper, safe to share
 import { CONFIG } from '../game/config.js';
 import { drawBug, BUG_SIZE } from './bugs.js';
 import { createEffects } from './effects.js';
@@ -37,12 +37,13 @@ export function createRenderer(canvas) {
       terrainTile = tile;
     }
     ctx.drawImage(terrain, 0, 0, tile * state.map.cols, tile * state.map.rows);
-    drawSpawner(state.map.waypoints[0], state.time);
+    drawRoute(state);
+    drawSpawner([state.map.spawn.c, state.map.spawn.r], state.time);
     if (view.selected) drawSelection(state, view.selected, view.preview);
     effects.drawGround(ctx, tile, px); // corpses lie under everything alive
     for (const t of state.towers) drawTower(state, t);
     // Draw the bugs furthest behind first, so leaders are on top.
-    for (const e of [...state.enemies].sort((a, b) => a.dist - b.dist)) drawEnemy(state, e);
+    for (const e of [...state.enemies].sort((a, b) => b.left - a.left)) drawEnemy(state, e);
     drawCastle(state.time); // after the bugs: they walk in through its gate
     for (const t of state.towers) if (t.type === 'sunflower') drawBeam(state, t);
     for (const p of state.projectiles) drawProjectile(p);
@@ -73,6 +74,7 @@ export function createRenderer(canvas) {
     } else if (preview) {
       const affordable = state.gold >= CONFIG.towers[preview].cost;
       drawRange(col, row, CONFIG.towers[preview].range, affordable ? '140,255,140' : '255,110,110');
+      // (walls have range 0: drawRange skips them)
       ctx.save();
       ctx.globalAlpha = 0.55;
       drawTower(state, { type: preview, col, row, cooldown: 0, targetId: null, beamTime: 0 });
@@ -84,6 +86,7 @@ export function createRenderer(canvas) {
   }
 
   function drawRange(col, row, range, rgb) {
+    if (!range) return;
     const r = range * tile;
     ctx.fillStyle = `rgba(${rgb},0.14)`;
     circle(px(col), px(row), r);
@@ -97,6 +100,7 @@ export function createRenderer(canvas) {
   }
 
   function drawTower(state, t) {
+    if (t.type === 'wall') return drawWall(t);
     const x = px(t.col), y = px(t.row), s = tile;
     ctx.fillStyle = 'rgba(0,0,0,0.22)';                 // shadow, cast down-right
     ellipse(x + s * 0.05, y + s * 0.2, s * 0.36, s * 0.15);
@@ -117,6 +121,35 @@ export function createRenderer(canvas) {
     else if (t.type === 'frostbloom') drawFrostbloom(x, y, s, state.time);
     else drawSunflower(x, y, s, t);
     ctx.restore();
+  }
+
+  // Wall: a plain raised block of packed earth, like a map tile pushed up.
+  function drawWall(t) {
+    const x = t.col * tile, y = t.row * tile, s = tile, m = s * 0.05;
+    ctx.fillStyle = 'rgba(0,0,0,0.25)';                  // shadow down-right
+    ctx.fillRect(x + m * 2, y + m * 2, s - m * 2, s - m * 2);
+    ctx.fillStyle = '#7a5434';                           // front face (the raised side)
+    ctx.fillRect(x + m, y + m, s - m * 2, s - m * 2);
+    ctx.fillStyle = '#b48558';                           // top face
+    ctx.fillRect(x + m, y + m, s - m * 2, s * 0.74);
+    ctx.fillStyle = 'rgba(255,240,210,0.25)';            // light catching the top-left edges
+    ctx.fillRect(x + m, y + m, s - m * 2, s * 0.05);
+    ctx.fillRect(x + m, y + m, s * 0.05, s * 0.74);
+    ctx.strokeStyle = 'rgba(70,45,25,0.5)';              // a couple of cracks
+    ctx.lineWidth = Math.max(1, s * 0.025);
+    ctx.beginPath();
+    ctx.moveTo(x + s * 0.3, y + s * 0.2); ctx.lineTo(x + s * 0.42, y + s * 0.38); ctx.lineTo(x + s * 0.36, y + s * 0.55);
+    ctx.moveTo(x + s * 0.65, y + s * 0.5); ctx.lineTo(x + s * 0.78, y + s * 0.6);
+    ctx.stroke();
+  }
+
+  // The bugs' current route from the spawner: faint dots, one per tile.
+  // Helps you see what your maze does.
+  function drawRoute(state) {
+    const { map } = state;
+    const route = routeFrom(map, map.field, map.blocked, map.spawn);
+    ctx.fillStyle = 'rgba(255,250,230,0.3)';
+    for (const { c, r } of route) circle(px(c), px(r), tile * 0.06);
   }
 
   // Round dark bush ringed with pale thorns.
@@ -393,11 +426,7 @@ export function createRenderer(canvas) {
   // Any bug: place and rotate it to face its walking direction, then draw it.
   function drawEnemy(state, e) {
     const s = tile;
-    // Heading from a point slightly behind to slightly ahead: this makes the
-    // ant turn smoothly through corners instead of snapping 90 degrees.
-    const a = pointAtDistance(state.map.waypoints, e.dist - 0.25);
-    const b = pointAtDistance(state.map.waypoints, e.dist + 0.25);
-    const angle = Math.atan2(b.y - a.y, b.x - a.x);
+    const angle = e.angle; // the logic turns bugs smoothly towards where they walk
     const size = BUG_SIZE[e.type];
 
     ctx.save();                                // save transform, restore later
@@ -425,36 +454,6 @@ export function createRenderer(canvas) {
     ctx.beginPath();
     ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
     ctx.fill();
-  }
-
-  function drawGrass(state) {
-    const { cols, rows } = state.map;
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        // Two close greens in a checkerboard: reads as a grid without lines.
-        ctx.fillStyle = (r + c) % 2 === 0 ? '#7cc36a' : '#74bb62';
-        ctx.fillRect(c * tile, r * tile, tile, tile);
-      }
-    }
-  }
-
-  // The path is one thick line through the waypoint centers, with rounded
-  // corners: smoother than painting square tiles.
-  function drawPath(state) {
-    const pts = state.map.waypoints.map(([c, r]) => [(c + 0.5) * tile, (r + 0.5) * tile]);
-    ctx.lineJoin = 'round';
-    ctx.lineCap = 'round';
-    strokePolyline(pts, tile * 0.9, '#a77b4f');  // darker edge
-    strokePolyline(pts, tile * 0.72, '#d4a76a'); // dirt
-  }
-
-  function strokePolyline(pts, width, color) {
-    ctx.beginPath();
-    ctx.moveTo(pts[0][0], pts[0][1]);
-    for (const [x, y] of pts.slice(1)) ctx.lineTo(x, y); // for...of iterates values
-    ctx.lineWidth = width;
-    ctx.strokeStyle = color;
-    ctx.stroke();
   }
 
   return { resize, draw, tileAt }; // a tiny "object" exposing its functions (closure style)

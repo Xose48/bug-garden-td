@@ -3,7 +3,7 @@
 // No drawing, no browser APIs — this runs in Node too.
 
 import { CONFIG } from './config.js';
-import { pointAtDistance } from './path.js';
+import { computeField, nextStep, key } from './path.js';
 
 export function step(state, dt) {
   if (state.phase === 'won' || state.phase === 'lost') return; // game over: freeze
@@ -91,17 +91,40 @@ export function towerAt(state, col, row) {
   return state.towers.find((t) => t.col === col && t.row === row);
 }
 
-export function canPlace(state, col, row) {
-  const { cols, rows, pathTiles } = state.map;
-  const inside = col >= 0 && row >= 0 && col < cols && row < rows;
-  const underCastle = CONFIG.map.castleTiles.some(([c, r]) => c === col && r === row);
-  return inside && !underCastle && !pathTiles.has(`${col},${row}`) && !towerAt(state, col, row);
+// Why a plant can't go on a tile: null if it can, otherwise a short reason
+// (shown in the panel). Planting on dirt blocks the bugs' route, so it is
+// refused if it would close the route completely or land on a bug.
+export function placeProblem(state, type, col, row) {
+  const { map } = state;
+  const inside = col >= 0 && row >= 0 && col < map.cols && row < map.rows;
+  if (!inside) return 'Outside the map';
+  if (CONFIG.map.castleTiles.some(([c, r]) => c === col && r === row)) return 'The castle stands here';
+  if ((col === map.spawn.c && row === map.spawn.r) || (col === map.goal.c && row === map.goal.r)) return 'Keep this tile free';
+  if (towerAt(state, col, row)) return 'Already planted';
+  const onDirt = map.dirt.has(key(col, row));
+  if (CONFIG.towers[type]?.dirtOnly && !onDirt) return 'Walls go on the dirt path';
+  if (!onDirt) return null; // grass: always fine
+  if (state.enemies.some((e) => Math.hypot(e.x - col, e.y - row) < 0.75)) return 'A bug is in the way';
+  // Try it: would the spawner and every bug still have a route?
+  const blocked = new Set(map.blocked).add(key(col, row));
+  const field = computeField(map, blocked);
+  if (field[map.spawn.r * map.cols + map.spawn.c] === Infinity) return 'That would block the path';
+  for (const e of state.enemies) {
+    const c = Math.round(e.x), r = Math.round(e.y);
+    const stuck = field[r * map.cols + c] === Infinity && !nextStep(map, field, blocked, c, r);
+    if (stuck) return 'That would trap a bug';
+  }
+  return null;
+}
+
+export function canPlace(state, col, row, type = 'thornbush') {
+  return placeProblem(state, type, col, row) === null;
 }
 
 // Returns the new tower, or null if the spot is taken or gold is short.
 export function placeTower(state, type, col, row) {
   const def = CONFIG.towers[type];
-  if (!def || !canPlace(state, col, row) || state.gold < def.cost) return null;
+  if (!def || !canPlace(state, col, row, type) || state.gold < def.cost) return null;
   state.gold -= def.cost;
   const tower = {
     id: state.nextId++, type, col, row,
@@ -109,7 +132,16 @@ export function placeTower(state, type, col, row) {
     cooldown: 0, targetId: null, beamTime: 0,
   };
   state.towers.push(tower);
+  if (state.map.dirt.has(key(col, row))) updateBlocked(state);
   return tower;
+}
+
+// Recompute what blocks the dirt, and the route field, after a change.
+function updateBlocked(state) {
+  const { map } = state;
+  map.blocked = new Set(state.towers.filter((t) => map.dirt.has(key(t.col, t.row))).map((t) => key(t.col, t.row)));
+  map.field = computeField(map, map.blocked);
+  for (const e of state.enemies) updateLeft(state, e);
 }
 
 // Command: change a tower's targeting priority.
@@ -129,52 +161,51 @@ export function sellTower(state, towerId) {
   if (!tower) return false;
   state.gold += sellValue(tower);
   state.towers = state.towers.filter((t) => t !== tower);
+  updateBlocked(state); // the route may get shorter again
   return true;
 }
 
 // ---------- Bugs ----------
 
-// lane = sideways offset from the path's center line, in tiles. Swarm bugs
-// get a random lane so they spread across the path width.
-export function spawnEnemy(state, type, dist = 0, lane = null) { // default parameters
+// Spawns a bug at the spawner, or at `at` = { x, y, c, r } (position plus
+// the tile it is heading for), used for the brood beetle's ants.
+// Swarm bugs get a random personal offset so they spread across the path.
+export function spawnEnemy(state, type, at = null) { // default parameter
   const def = CONFIG.enemies[type];
+  const spread = def.swarm ? CONFIG.swarmSpread : 0;
+  const ox = (state.rng() - 0.5) * spread, oy = (state.rng() - 0.5) * spread;
+  const { spawn } = state.map;
   const enemy = {
     id: state.nextId++,
     type,
     hp: def.hp * CONFIG.hpMultiplier,
     maxHp: def.hp * CONFIG.hpMultiplier,
     speed: def.speed,
-    dist,             // tiles walked along the path: the bug's "progress"
-    lane: lane ?? (def.swarm ? (state.rng() - 0.5) * 0.6 : 0),
-    x: 0,             // position in tile coordinates, for towers and drawing
-    y: 0,
+    x: at ? at.x : spawn.c + ox, // position in tile coordinates
+    y: at ? at.y : spawn.r + oy,
+    tc: at ? at.c : spawn.c,     // the tile it is walking towards
+    tr: at ? at.r : spawn.r,
+    ox, oy,                      // personal offset from tile centers
+    angle: 0,                    // facing direction, turns smoothly
+    left: 0,                     // tiles left to the castle (smaller = further along)
     slowTimer: 0,     // seconds of slow left
     slowAmount: 0,    // 0.4 = 40% slower
     regenBlock: 0,    // seconds until regeneration resumes (caterpillar)
   };
-  placeOnPath(state, enemy);
+  updateLeft(state, enemy);
   state.enemies.push(enemy);
 }
 
-// Sets x/y from dist and lane. The sideways direction is measured from a
-// point slightly behind to slightly ahead, so lanes bend smoothly at corners.
-function placeOnPath(state, e) {
-  const wps = state.map.waypoints;
-  const p = pointAtDistance(wps, e.dist);
-  e.x = p.x;
-  e.y = p.y;
-  if (e.lane !== 0) {
-    const a = pointAtDistance(wps, e.dist - 0.3);
-    const b = pointAtDistance(wps, e.dist + 0.3);
-    const dx = b.x - a.x, dy = b.y - a.y;
-    const len = Math.hypot(dx, dy) || 1; // "|| 1" avoids dividing by zero
-    e.x += (-dy / len) * e.lane;         // (-dy, dx) is perpendicular to (dx, dy)
-    e.y += (dx / len) * e.lane;
-  }
+// Tiles left to walk: route distance from the target tile, plus the way to it.
+function updateLeft(state, e) {
+  const { field, cols } = state.map;
+  e.left = field[e.tr * cols + e.tc] + Math.hypot(e.tc - e.x, e.tr - e.y);
 }
 
-// Walk every bug forward. A bug that reaches the castle costs one life.
+// Walk every bug forward along the shortest route. A bug that reaches the
+// castle costs one life.
 function moveEnemies(state, dt) {
+  const { map } = state;
   for (const e of state.enemies) {
     const def = CONFIG.enemies[e.type];
     let speed = e.speed;
@@ -186,13 +217,42 @@ function moveEnemies(state, dt) {
       if (e.regenBlock > 0) e.regenBlock -= dt;
       else e.hp = Math.min(e.maxHp, e.hp + def.regen * dt);
     }
-    e.dist += speed * dt;
-    placeOnPath(state, e);
-    if (e.dist >= state.map.length) {
-      e.reachedEnd = true;
-      state.lives = Math.max(0, state.lives - 1);
+    // Steer towards the target tile (plus personal offset). Shortly before
+    // arriving, switch to the next tile on the route: that rounds corners
+    // instead of touching every tile center.
+    let budget = speed * dt; // distance to walk this tick
+    for (let i = 0; i < 3 && budget > 0; i++) {
+      const atGoal = e.tc === map.goal.c && e.tr === map.goal.r;
+      const dx = e.tc + e.ox - e.x, dy = e.tr + e.oy - e.y;
+      const d = Math.hypot(dx, dy);
+      if (atGoal && d <= CONFIG.cornerCut) {
+        e.reachedEnd = true;
+        state.lives = Math.max(0, state.lives - 1);
+        break;
+      }
+      if (d <= CONFIG.cornerCut && !atGoal) {
+        const next = nextStep(map, map.field, map.blocked, e.tc, e.tr);
+        if (next) { e.tc = next.c; e.tr = next.r; continue; }
+      }
+      const move = Math.min(budget, d);
+      if (d > 0) {
+        e.x += (dx / d) * move;
+        e.y += (dy / d) * move;
+        turnTowards(e, Math.atan2(dy, dx), dt);
+      }
+      budget -= move;
+      if (move < 1e-9) break; // nowhere to go (shouldn't happen)
     }
+    updateLeft(state, e);
   }
+}
+
+// Rotate the facing angle smoothly (shortest way round) instead of snapping.
+function turnTowards(e, target, dt) {
+  let diff = target - e.angle;
+  diff = Math.atan2(Math.sin(diff), Math.cos(diff)); // wrap into -π..π
+  const maxTurn = CONFIG.turnSpeed * dt;
+  e.angle += Math.max(-maxTurn, Math.min(maxTurn, diff));
 }
 
 // All damage goes through here, so element multipliers apply everywhere.
@@ -205,11 +265,13 @@ function damageEnemy(state, e, amount, element) {
     e.dead = true;
     state.gold += def.reward;
     state.kills++;
-    state.events.push({ kind: 'kill', type: e.type, id: e.id, x: e.x, y: e.y, dist: e.dist, reward: def.reward });
-    // Brood beetle: release its passengers just behind where it fell.
+    state.events.push({ kind: 'kill', type: e.type, id: e.id, x: e.x, y: e.y, angle: e.angle, reward: def.reward });
+    // Brood beetle: release its passengers around where it fell; they carry
+    // on towards the same tile it was heading for.
     if (def.onDeath) {
       for (let i = 0; i < def.onDeath.count; i++) {
-        spawnEnemy(state, def.onDeath.type, e.dist - i * 0.35, (state.rng() - 0.5) * 0.4);
+        const jx = (state.rng() - 0.5) * 0.5, jy = (state.rng() - 0.5) * 0.5;
+        spawnEnemy(state, def.onDeath.type, { x: e.x + jx, y: e.y + jy, c: e.tc, r: e.tr });
       }
     }
   }
@@ -221,7 +283,7 @@ function updateTowers(state, dt) {
   for (const t of state.towers) {
     const def = CONFIG.towers[t.type];
     if (def.attack === 'beam') updateBeam(state, t, def, dt);
-    else updateShooter(state, t, def, dt);
+    else if (def.attack) updateShooter(state, t, def, dt); // walls don't attack
   }
 }
 
@@ -233,10 +295,10 @@ function inRange(t, e, range) {
 // How each priority compares two bugs: true if `a` is a better pick than `b`.
 // Ties on HP go to the bug further along the path.
 const BETTER = {
-  first: (a, b) => a.dist > b.dist,
-  last: (a, b) => a.dist < b.dist,
-  strong: (a, b) => a.hp > b.hp || (a.hp === b.hp && a.dist > b.dist),
-  weak: (a, b) => a.hp < b.hp || (a.hp === b.hp && a.dist > b.dist),
+  first: (a, b) => a.left < b.left,  // closest to the castle
+  last: (a, b) => a.left > b.left,
+  strong: (a, b) => a.hp > b.hp || (a.hp === b.hp && a.left < b.left),
+  weak: (a, b) => a.hp < b.hp || (a.hp === b.hp && a.left < b.left),
 };
 
 // The best bug in range according to the tower's priority (or null).

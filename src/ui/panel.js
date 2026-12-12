@@ -2,9 +2,12 @@
 // to plant or sell. Pointer events cover mouse, touch and pen with one API.
 
 import { CONFIG } from '../game/config.js';
-import { canPlace, placeTower, sellTower, sellValue, towerAt, setPriority } from '../game/sim.js';
+import { placeProblem, placeTower, sellTower, sellValue, towerAt, setPriority } from '../game/sim.js';
+import { key } from '../game/path.js';
 
-const ICONS = { thornbush: '🌿', frostbloom: '❄️', sunflower: '🌻' };
+const ICONS = { thornbush: '🌿', frostbloom: '❄️', sunflower: '🌻', wall: '🧱' };
+// Tiles that can never be planted on, so tapping them selects nothing.
+const NEVER = ['Outside the map', 'The castle stands here', 'Keep this tile free'];
 const PRIORITY_LABELS = { first: 'First', last: 'Last', strong: 'Strong', weak: 'Weak' };
 
 export function createPanel({ canvas, panel, renderer, getState }) {
@@ -21,8 +24,9 @@ export function createPanel({ canvas, panel, renderer, getState }) {
   canvas.addEventListener('pointerdown', (ev) => {
     const tile = renderer.tileAt(ev.clientX, ev.clientY);
     const state = getState();
-    const selectable = tile && (towerAt(state, tile.col, tile.row) || canPlace(state, tile.col, tile.row));
-    // Tapping the selected tile again, the path, or outside clears the selection.
+    const selectable = tile && (towerAt(state, tile.col, tile.row) ||
+      !NEVER.includes(placeProblem(state, 'thornbush', tile.col, tile.row)));
+    // Tapping the selected tile again, the castle, or outside clears the selection.
     const same = view.selected && tile && view.selected.col === tile.col && view.selected.row === tile.row;
     view.selected = selectable && !same ? tile : null;
     rebuild();
@@ -54,7 +58,7 @@ export function createPanel({ canvas, panel, renderer, getState }) {
     const sel = view.selected;
     const tower = sel && towerAt(state, sel.col, sel.row);
     if (!sel) {
-      panel.innerHTML = '<span class="hint">Tap a grass tile to plant a tower.</span>';
+      panel.innerHTML = '<span class="hint">Tap a tile to plant. Plants on the dirt path block the bugs, and they walk around them.</span>';
     } else if (tower) {
       const def = CONFIG.towers[tower.type];
       // Segmented control: the active priority gets the "active" class.
@@ -62,29 +66,42 @@ export function createPanel({ canvas, panel, renderer, getState }) {
         <button class="prio ${tower.priority === p ? 'active' : ''}" data-priority="${p}">
           ${PRIORITY_LABELS[p]}
         </button>`).join('');
+      const targeting = def.attack ? `
+        <span class="label">Target</span>
+        <div class="prio-row">${priorityButtons}</div>` : ''; // walls don't target
       panel.innerHTML = `
         <span class="info">${ICONS[tower.type]} <b>${def.name}</b> — ${def.blurb}</span>
-        <span class="label">Target</span>
-        <div class="prio-row">${priorityButtons}</div>
+        ${targeting}
         <button data-sell="${tower.id}">Sell for 🪙 ${sellValue(tower)}</button>`;
     } else {
+      // Walls only make sense on the dirt, so they are only offered there.
+      const onDirt = state.map.dirt.has(key(sel.col, sel.row));
       // Object.entries gives [key, value] pairs, like Python's dict.items().
-      panel.innerHTML = Object.entries(CONFIG.towers).map(([type, def]) => `
+      panel.innerHTML = Object.entries(CONFIG.towers)
+        .filter(([, def]) => onDirt || !def.dirtOnly) // [, def] skips the first item
+        .map(([type, def]) => `
         <button data-build="${type}" data-cost="${def.cost}">
           <span class="icon">${ICONS[type]}</span>
           <span><b>${def.name}</b><small>${def.blurb}</small></span>
           <span class="cost">🪙 ${def.cost}</span>
-        </button>`).join('');
+        </button>`).join('') + '<span class="hint" id="place-problem"></span>';
     }
     refresh();
   }
 
-  // Called every frame: grey out towers you can't afford right now.
+  // Called every frame: grey out plants you can't afford or can't place
+  // right now (e.g. a bug is in the way), and say why.
   function refresh() {
-    const gold = getState().gold;
+    const state = getState();
+    const sel = view.selected;
+    let reason = '';
     for (const b of panel.querySelectorAll('button[data-build]')) {
-      b.disabled = gold < Number(b.dataset.cost);
+      const problem = sel && placeProblem(state, b.dataset.build, sel.col, sel.row);
+      b.disabled = state.gold < Number(b.dataset.cost) || Boolean(problem);
+      if (problem) reason = problem;
     }
+    const line = panel.querySelector('#place-problem');
+    if (line && line.textContent !== reason) line.textContent = reason;
   }
 
   // After a restart: clear the selection and show the default panel.

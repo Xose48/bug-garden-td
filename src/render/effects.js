@@ -3,7 +3,6 @@
 // Math.random() freely (game logic must use the seeded rng instead).
 
 import { drawBug, BUG_SIZE, BUG_COLOR } from './bugs.js';
-import { pointAtDistance } from '../game/path.js';
 
 const CORPSE_SECONDS = 10;  // how long a corpse stays
 const CORPSE_FADE = 3;      // fades out during its last 3 seconds
@@ -52,11 +51,8 @@ export function createEffects() {
   }
 
   function onKill(state, ev) {
-    const a = pointAtDistance(state.map.waypoints, ev.dist - 0.25);
-    const b = pointAtDistance(state.map.waypoints, ev.dist + 0.25);
     corpses.push({
-      ...ev, // copy all event fields (spread syntax)
-      angle: Math.atan2(b.y - a.y, b.x - a.x),
+      ...ev, // copy all event fields (spread syntax), including its facing angle
       tilt: (Math.random() - 0.5) * 0.6, // lands slightly askew
       age: 0,
     });

@@ -87,7 +87,18 @@ export const CONFIG = {
       attack: 'beam', dpsStart: 3.3, dpsMax: 13.3, rampTime: 2.5, // 3.3 -> 13.3 dmg/s over 2.5 s
       blurb: 'Sun beam, heats up',
     },
+    // Cheap plain block for the dirt path: no attack, just makes bugs walk
+    // around it. Towers on the dirt block too.
+    wall: {
+      name: 'Wall', cost: 5, range: 0, dirtOnly: true,
+      blurb: 'Blocks the path',
+    },
   },
+
+  // Bug movement on the open path.
+  swarmSpread: 0.6,  // swarm bugs spread up to ±0.3 tiles around the route
+  cornerCut: 0.45,   // switch to the next tile this close to the current one (rounds corners)
+  turnSpeed: 10,     // how fast bugs turn to face where they walk (radians/s)
 
   // Calling the next wave while bugs are still walking pays this much gold.
   earlyCallBonus: 15,
@@ -145,16 +156,25 @@ export const CONFIG = {
   ],
 
   map: {
-    cols: 18,
-    rows: 10,
-    // The path as corner points in tile coordinates [col, row].
-    // Bugs walk from the first point (spawner) to the last (your castle).
-    // Length: 54 tiles, so about 36 s for an ant.
-    waypoints: [
-      [0, 0], [2, 0], [2, 8], [5, 8], [5, 3], [8, 3], [8, 9],
-      [12, 9], [12, 0], [16, 0], [16, 9], [17, 9],
+    // The ground, drawn as text: '#' dirt corridor (bugs walk here, and you
+    // can block it), '.' grass, 'S' spawner, 'G' castle gate.
+    // Bugs take the shortest route across the dirt, cutting corners.
+    // Spots designed to be "cut" with ~3 blockers for a longer detour:
+    //  - the big corner room top-right (block cols 11-13 on row 3),
+    //  - the bend on the left (block cols 3-5 on row 6).
+    layout: [
+      'S###############..',
+      '################..',
+      '...........#####..',
+      '...........#####..',
+      '################..',
+      '################..',
+      '######............',
+      '############......',
+      '################..',
+      '#################G',
     ],
-    // The castle stands on the last path tile and the grass above it:
+    // The castle stands on the gate tile and the grass above it:
     // no planting on these tiles.
     castleTiles: [
       [17, 7], [17, 8], [17, 9],

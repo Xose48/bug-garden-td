@@ -1,50 +1,99 @@
-// Path helpers: turn the waypoint list into things the game needs.
+// The map's walkable ground and the bugs' route through it.
+//
+// The map is a grid of tiles: dirt (walkable) or grass. Bugs don't follow a
+// fixed line: they always take the SHORTEST route to the castle across the
+// dirt, around anything planted on it. That route comes from a "flow field":
+// for every dirt tile we compute how far it is from the castle; a bug just
+// keeps stepping to the neighbouring tile that is closest to the castle.
+//
+// The distances are computed with Dijkstra's algorithm, starting from the
+// castle and spreading outwards (like BFS, but diagonal steps cost √2).
 
-// Returns a Set of "col,row" strings for every grid tile the path covers.
-// JS Sets compare objects by reference, so we key tiles as strings instead.
-export function pathTiles(waypoints) {
-  const tiles = new Set();
-  for (let i = 0; i < waypoints.length - 1; i++) {
-    const [c1, r1] = waypoints[i];          // array destructuring
-    const [c2, r2] = waypoints[i + 1];
-    const dc = Math.sign(c2 - c1);          // -1, 0 or 1
-    const dr = Math.sign(r2 - r1);
-    let c = c1, r = r1;
-    while (true) {
-      tiles.add(`${c},${r}`);               // template string, like f"{c},{r}"
-      if (c === c2 && r === r2) break;
-      c += dc;
-      r += dr;
-    }
-  }
-  return tiles;
+const SQRT2 = Math.SQRT2;
+// The 8 neighbours of a tile: [dx, dy]. First 4 straight, then 4 diagonal.
+const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+
+export const key = (c, r) => `${c},${r}`; // tiles in Sets are stored as "c,r" strings
+
+// Turns the ASCII map from config into data.
+// '#' dirt, 'S' spawner (dirt), 'G' goal = castle gate (dirt), anything else grass.
+export function parseMap(lines) {
+  const rows = lines.length, cols = lines[0].length;
+  const dirt = new Set();
+  let spawn = null, goal = null;
+  lines.forEach((line, r) => {
+    [...line].forEach((ch, c) => { // [...str] splits a string into characters
+      if (ch === '#' || ch === 'S' || ch === 'G') dirt.add(key(c, r));
+      if (ch === 'S') spawn = { c, r };
+      if (ch === 'G') goal = { c, r };
+    });
+  });
+  return { cols, rows, dirt, spawn, goal };
 }
 
-// The point reached after walking `dist` tiles along the path.
-// Returns an object literal { x, y } (like an anonymous class instance).
-export function pointAtDistance(waypoints, dist) {
-  let left = Math.max(0, dist);
-  for (let i = 0; i < waypoints.length - 1; i++) {
-    const [c1, r1] = waypoints[i];
-    const [c2, r2] = waypoints[i + 1];
-    const segLen = Math.abs(c2 - c1) + Math.abs(r2 - r1);
-    if (left <= segLen) {
-      const t = left / segLen; // 0..1 along this segment
-      return { x: c1 + (c2 - c1) * t, y: r1 + (r2 - r1) * t };
+// Distance (in tiles) from every walkable tile to the goal.
+// `blocked` = Set of "c,r" keys that bugs can't walk on (towers, walls).
+// Returns a Float64Array indexed by r * cols + c; Infinity = no route.
+export function computeField(map, blocked) {
+  const { cols, rows, dirt, goal } = map;
+  const dist = new Float64Array(cols * rows).fill(Infinity);
+  const walkable = (c, r) => dirt.has(key(c, r)) && !blocked.has(key(c, r));
+  // Dijkstra with a plain array as the "open list". The grid is small
+  // (180 tiles), so picking the smallest each time is fast enough.
+  const open = [[goal.c, goal.r]];
+  dist[goal.r * cols + goal.c] = 0;
+  while (open.length > 0) {
+    let best = 0;
+    for (let i = 1; i < open.length; i++) {
+      const [c, r] = open[i], [bc, br] = open[best];
+      if (dist[r * cols + c] < dist[br * cols + bc]) best = i;
     }
-    left -= segLen;
+    const [c, r] = open.splice(best, 1)[0]; // remove and take the closest tile
+    const d = dist[r * cols + c];
+    for (const [dx, dy] of DIRS) {
+      const nc = c + dx, nr = r + dy;
+      if (!walkable(nc, nr) || !canStep(walkable, c, r, dx, dy)) continue;
+      const nd = d + (dx !== 0 && dy !== 0 ? SQRT2 : 1);
+      if (nd < dist[nr * cols + nc]) {
+        dist[nr * cols + nc] = nd;
+        open.push([nc, nr]);
+      }
+    }
   }
-  const [cx, cy] = waypoints[waypoints.length - 1]; // past the end: clamp
-  return { x: cx, y: cy };
+  return dist;
 }
 
-// Total path length in tiles (segments are horizontal or vertical).
-export function pathLength(waypoints) {
-  let total = 0;
-  for (let i = 0; i < waypoints.length - 1; i++) {
-    const [c1, r1] = waypoints[i];
-    const [c2, r2] = waypoints[i + 1];
-    total += Math.abs(c2 - c1) + Math.abs(r2 - r1);
+// A diagonal step is only allowed if both straight tiles beside it are
+// walkable: bugs can't squeeze between two plants touching at a corner.
+function canStep(walkable, c, r, dx, dy) {
+  if (dx === 0 || dy === 0) return true;
+  return walkable(c + dx, r) && walkable(c, r + dy);
+}
+
+// The neighbouring tile a bug at (c, r) should step to next, or null.
+// Works even if (c, r) itself just got blocked: it only looks at neighbours.
+export function nextStep(map, field, blocked, c, r) {
+  const { cols, dirt } = map;
+  const walkable = (x, y) => dirt.has(key(x, y)) && !blocked.has(key(x, y));
+  let best = null, bestDist = walkable(c, r) ? field[r * map.cols + c] : Infinity;
+  for (const [dx, dy] of DIRS) {
+    const nc = c + dx, nr = r + dy;
+    if (!walkable(nc, nr) || !canStep(walkable, c, r, dx, dy)) continue;
+    const nd = field[nr * cols + nc];
+    if (nd < bestDist) { bestDist = nd; best = { c: nc, r: nr }; }
   }
-  return total;
+  return best;
+}
+
+// The tiles of the current shortest route from the spawner (for drawing it).
+export function routeFrom(map, field, blocked, start) {
+  const route = [start];
+  let cur = start;
+  for (let i = 0; i < map.cols * map.rows; i++) { // safety limit
+    const next = nextStep(map, field, blocked, cur.c, cur.r);
+    if (!next) break;
+    route.push(next);
+    cur = next;
+  }
+  return route;
 }
