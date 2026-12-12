@@ -177,6 +177,7 @@ function damageEnemy(state, e, amount, element) {
     e.dead = true;
     state.gold += def.reward;
     state.kills++;
+    state.events.push({ kind: 'kill', type: e.type, id: e.id, x: e.x, y: e.y, dist: e.dist, reward: def.reward });
     // Brood beetle: release its passengers just behind where it fell.
     if (def.onDeath) {
       for (let i = 0; i < def.onDeath.count; i++) {
@@ -255,6 +256,7 @@ function moveProjectiles(state, dt) {
     const distance = Math.hypot(dx, dy);
     const move = p.speed * dt;
     if (distance <= move) {
+      target.lastHit = state.time; // for the renderer's hit flash
       damageEnemy(state, target, p.damage, p.element);
       if (p.slow > 0) {
         target.slowAmount = p.slow;

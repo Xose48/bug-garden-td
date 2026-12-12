@@ -4,9 +4,11 @@
 import { pointAtDistance } from '../game/path.js'; // pure helper, safe to share
 import { CONFIG } from '../game/config.js';
 import { drawBug, BUG_SIZE } from './bugs.js';
+import { createEffects } from './effects.js';
 
 export function createRenderer(canvas) {
   const ctx = canvas.getContext('2d');
+  const effects = createEffects();
   let tile = 40; // pixels per tile, recomputed on resize
 
   // Fit the canvas to its container, keeping the map's aspect ratio.
@@ -26,18 +28,21 @@ export function createRenderer(canvas) {
 
   // view = UI-only info, e.g. { selected: { col, row } }. Not game state.
   function draw(state, view = {}) {
+    effects.sync(state); // pick up kills, advance particles and corpses
     drawGrass(state);
     drawPath(state);
     const wps = state.map.waypoints;
     drawSpawner(wps[0], state.time);
     drawCastle(wps[wps.length - 1]);
     if (view.selected) drawSelection(state, view.selected);
+    effects.drawGround(ctx, tile, px); // corpses lie under everything alive
     for (const t of state.towers) drawTower(state, t);
     // Draw the bugs furthest behind first, so leaders are on top.
     for (const e of [...state.enemies].sort((a, b) => a.dist - b.dist)) drawEnemy(state, e);
     for (const t of state.towers) if (t.type === 'sunflower') drawBeam(state, t);
     for (const p of state.projectiles) drawProjectile(p);
     for (const e of state.enemies) drawHealthBar(e);
+    effects.drawAir(ctx, tile, px); // pops, particles, gold numbers on top
   }
 
   // Screen point (from a click/tap) -> tile { col, row }, or null if outside.
@@ -73,11 +78,25 @@ export function createRenderer(canvas) {
 
   function drawTower(state, t) {
     const x = px(t.col), y = px(t.row), s = tile;
-    ctx.fillStyle = 'rgba(0,0,0,0.2)';                  // shadow
-    ellipse(x, y + s * 0.18, s * 0.36, s * 0.16);
+    ctx.fillStyle = 'rgba(0,0,0,0.22)';                 // shadow, cast down-right
+    ellipse(x + s * 0.05, y + s * 0.2, s * 0.36, s * 0.15);
+    // Recoil: a quick squish right after firing (wide and short, then back).
+    const def = CONFIG.towers[t.type];
+    let squish = 0;
+    if (def.fireRate && t.cooldown > 0) {
+      const sinceShot = 1 / def.fireRate - t.cooldown;
+      squish = Math.max(0, 1 - sinceShot / 0.15);
+    } else if (def.attack === 'beam' && t.targetId) {
+      squish = 0.25 + 0.15 * Math.sin(state.time * 20); // gentle throb while beaming
+    }
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(1 + 0.14 * squish, 1 - 0.12 * squish);
+    ctx.translate(-x, -y);
     if (t.type === 'thornbush') drawThornbush(x, y, s);
     else if (t.type === 'frostbloom') drawFrostbloom(x, y, s, state.time);
     else drawSunflower(x, y, s, t);
+    ctx.restore();
   }
 
   // Round dark bush ringed with pale thorns.
@@ -147,6 +166,8 @@ export function createRenderer(canvas) {
 
   function drawProjectile(p) {
     const x = px(p.x), y = px(p.y);
+    ctx.fillStyle = 'rgba(0,0,0,0.18)'; // small shadow on the ground below
+    ellipse(x + tile * 0.04, y + tile * 0.14, tile * 0.07, tile * 0.03);
     if (p.kind === 'thornbush') {
       // A small thorn pointing where it flies.
       ctx.save();
@@ -242,6 +263,12 @@ export function createRenderer(canvas) {
     ellipse(0, s * 0.08 * size, s * 0.26 * size, s * 0.1 * size);
     ctx.rotate(angle);                         // now +x is "forward"
     drawBug(ctx, e, tile, state.time);         // the art lives in bugs.js
+    // Hit flash: a quick white blink when a thorn or frost shard lands.
+    const sinceHit = state.time - (e.lastHit ?? -1);
+    if (sinceHit < 0.08) {
+      ctx.fillStyle = `rgba(255,255,255,${0.6 * (1 - sinceHit / 0.08)})`;
+      circle(0, 0, s * 0.22 * size);
+    }
     ctx.restore();
   }
 

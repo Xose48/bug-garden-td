@@ -20,6 +20,9 @@ export function createGame(seed = 1) {
     towers: [],
     enemies: [],
     projectiles: [],
+    // Things that happened, for visual effects (e.g. kills). The renderer
+    // reads and empties this list; the logic never reads it back.
+    events: [],
     kills: 0,
     nextId: 1,               // unique id for each spawned thing
     // Game flow: 'build' (between waves) -> 'wave' -> 'build' ... -> 'won' / 'lost'

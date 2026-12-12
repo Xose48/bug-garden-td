@@ -11,6 +11,12 @@ export const BUG_SIZE = {
   cockroach: 1.35, caterpillar: 1.1, snail: 1.25, broodBeetle: 1.6,
 };
 
+// Main body color of each bug, for death particles.
+export const BUG_COLOR = {
+  ant: '#a5482a', termite: '#f1e2bf', silverfish: '#b9c6d8', fireAnt: '#ff7a1a',
+  cockroach: '#5c3519', caterpillar: '#7cc843', snail: '#8f4fb0', broodBeetle: '#2f6a8c',
+};
+
 // Draws bug `e`. u = pixels for "one ant-size unit", t = animation clock.
 export function drawBug(ctx, e, tile, time) {
   const u = tile * BUG_SIZE[e.type];
