@@ -1,0 +1,53 @@
+// The stats area of the side panel: wave counter, gold, lives, the wave
+// button, and the victory/defeat screen. Updated every frame from the state.
+
+import { CONFIG } from '../game/config.js';
+import { startWave, canStartWave, isEarlyCall } from '../game/sim.js';
+
+export function createHud({ getState, onRestart }) {
+  const $ = (id) => document.getElementById(id); // tiny helper; "$" is a legal name
+  const gold = $('gold'), lives = $('lives'), wave = $('wave');
+  const startButton = $('start-wave');
+  const overlay = $('overlay'), title = $('overlay-title'), text = $('overlay-text');
+
+  startButton.addEventListener('click', () => startWave(getState()));
+  $('restart').addEventListener('click', onRestart);
+
+  // Only touch the DOM when text actually changes (avoids needless work).
+  function setHtml(el, html) {
+    if (el.innerHTML !== html) el.innerHTML = html;
+  }
+
+  function update() {
+    const s = getState();
+    const total = CONFIG.waves.length;
+    gold.textContent = s.gold;
+    lives.textContent = s.lives;
+    wave.textContent = `${s.wave} / ${total}`;
+
+    const bugsLeft = s.enemies.length + s.spawnQueue.length;
+    startButton.disabled = !canStartWave(s);
+    startButton.classList.toggle('early', canStartWave(s) && isEarlyCall(s));
+    if (s.wave >= total) {
+      setHtml(startButton, `Final wave! <small>${bugsLeft} bugs left</small>`);
+    } else if (!canStartWave(s)) {
+      setHtml(startButton, `Wave in progress <small>${bugsLeft} bugs left</small>`);
+    } else if (isEarlyCall(s)) {
+      setHtml(startButton, `⏩ Call wave ${s.wave + 1} early <small>+${CONFIG.earlyCallBonus} gold</small>`);
+    } else {
+      setHtml(startButton, `▶ Start wave ${s.wave + 1}`);
+    }
+
+    const over = s.phase === 'won' || s.phase === 'lost';
+    overlay.hidden = !over;
+    if (s.phase === 'won') {
+      title.textContent = '🌻 Victory!';
+      text.textContent = `Your garden survived all ${total} waves with ${s.lives} lives left.`;
+    } else if (s.phase === 'lost') {
+      title.textContent = '🐜 The bugs got through!';
+      text.textContent = `You held out until wave ${s.wave} of ${total}.`;
+    }
+  }
+
+  return { update };
+}

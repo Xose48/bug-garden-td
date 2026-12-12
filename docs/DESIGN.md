@@ -38,9 +38,15 @@ Core principles:
   | Caterpillar  | Spiny crawler with eyespots, glows when healing | Regenerates; fire stops it for 3 s |
   | Snail        | Ancient sleepy giant, crystals on its shell  | Very slow, huge HP; slows are halved |
   | Brood Beetle | Hive mother: stag jaws, glowing egg sacs     | Mini-boss; releases 4 ants on death  |
-- Waves: 8–10 of increasing difficulty. Open with ants only, then mix in
+- Waves: 10, of increasing difficulty. Open with ants only, then mix in
   silverfish, then introduce the special bugs one at a time. Later bugs are
-  stronger at baseline than the ant.
+  stronger at baseline than the ant. Termites swarm across the path width.
+  - Big wave counter at the top of the side panel; "Start wave" button.
+  - Call early: once a wave has fully spawned you can start the next one
+    for +15 gold (risk vs. reward). Wave-clear bonus paid when the field is empty.
+  - Victory / defeat screen with "Play again".
+  - Balance check: `npm run check` runs bot playtests (no towers, single
+    tower types, mixed, mixed + calling early).
 - Gold per kill + wave-clear bonus; sell towers for a partial refund. 10 lives.
 - Tap/click a grass tile, then pick a tower. Same flow for touch and mouse.
   Side panel on the right (stats + tower choices), map on the left;
@@ -52,7 +58,7 @@ Core principles:
 2. ~~One bug walking the path (spawner + castle)~~ ✔
 3. ~~Placing towers (all three), shooting, gold, selling; side panel~~ ✔
 4. ~~All 8 bugs, damage multipliers, abilities~~ ✔
-5. Waves, lives, win/lose
+5. ~~Waves, lives, win/lose, call early~~ ✔
 6. Debug panel
 7. Touch + phone layout polish
 

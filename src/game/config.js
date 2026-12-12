@@ -1,4 +1,4 @@
-// All game balance numbers live here. Logic code reads from CONFIG,
+﻿// All game balance numbers live here. Logic code reads from CONFIG,
 // so tuning the game (by hand or by automated playtests) touches one file.
 
 export const CONFIG = {
@@ -14,38 +14,39 @@ export const CONFIG = {
   // above 1 = weak to it, below 1 = resists it. Never 0: no immunities.
   enemies: {
     ant: {
-      name: 'Worker Ant', hp: 10, speed: 1.5, reward: 5,
+      name: 'Worker Ant', hp: 10, speed: 1.5, reward: 3,
       mult: { physical: 1, frost: 1, fire: 1 },
     },
     termite: { // comes in swarms: weaker than an ant alone, never alone
       name: 'Termite', hp: 4, speed: 1.65, reward: 1,
+      swarm: true,         // spreads across the path width instead of a single file
       mult: { physical: 1, frost: 1, fire: 1 },
     },
     silverfish: { // fast and fragile
-      name: 'Silverfish', hp: 9, speed: 3.0, reward: 5,
+      name: 'Silverfish', hp: 9, speed: 3.0, reward: 3,
       mult: { physical: 1, frost: 1, fire: 1.5 },
     },
     fireAnt: { // laughs at sunbeams
-      name: 'Fire Ant', hp: 18, speed: 1.65, reward: 7,
+      name: 'Fire Ant', hp: 18, speed: 1.65, reward: 4,
       mult: { physical: 1, frost: 1.5, fire: 0.5 },
     },
     cockroach: { // armored tank
-      name: 'Cockroach', hp: 45, speed: 1.05, reward: 15,
+      name: 'Cockroach', hp: 60, speed: 1.05, reward: 8,
       mult: { physical: 0.5, frost: 1, fire: 1.25 },
     },
     caterpillar: { // regenerates; fire stops it
-      name: 'Caterpillar', hp: 30, speed: 1.2, reward: 10,
+      name: 'Caterpillar', hp: 35, speed: 1.2, reward: 6,
       mult: { physical: 1, frost: 1, fire: 1 },
       regen: 3,            // HP per second
       fireStopsRegen: 3,   // seconds without regen after a fire hit
     },
     snail: { // slow, huge HP, slime halves slows
-      name: 'Snail', hp: 90, speed: 0.6, reward: 20,
+      name: 'Snail', hp: 120, speed: 0.6, reward: 10,
       mult: { physical: 1.25, frost: 1, fire: 0.6 },
       slowResist: 0.5,     // slow effects are 50% weaker
     },
     broodBeetle: { // mini-boss, releases ants on death
-      name: 'Brood Beetle', hp: 60, speed: 0.9, reward: 25,
+      name: 'Brood Beetle', hp: 110, speed: 0.9, reward: 15,
       mult: { physical: 0.75, frost: 1, fire: 1 },
       onDeath: { type: 'ant', count: 4 },
     },
@@ -55,7 +56,7 @@ export const CONFIG = {
   towers: {
     // Fast, weak hits. Great against many weak bugs.
     thornbush: {
-      name: 'Thornbush', element: 'physical', cost: 40, range: 2.5,
+      name: 'Thornbush', element: 'physical', cost: 45, range: 2.5,
       attack: 'projectile', damage: 2, fireRate: 2.5, projectileSpeed: 9,
       blurb: 'Fast, light thorns',
     },
@@ -75,15 +76,57 @@ export const CONFIG = {
     },
   },
 
-  // TEMPORARY until waves exist: a parade of every bug type, one group every
-  // `groupInterval` seconds, looping. [type, how many].
-  testParade: {
-    groupInterval: 6,
-    groups: [
-      ['ant', 3], ['termite', 8], ['silverfish', 3], ['fireAnt', 2],
-      ['cockroach', 1], ['caterpillar', 1], ['snail', 1], ['broodBeetle', 1],
-    ],
-  },
+  // Calling the next wave while bugs are still walking pays this much gold.
+  earlyCallBonus: 15,
+
+  // Waves. Each group: `count` bugs of `type`, one every `gap` seconds,
+  // starting `delay` seconds into the wave. bonus = gold for clearing it.
+  // Pacing: ants first, silverfish mix in, then one new bug type at a time.
+  waves: [
+    { bonus: 20, groups: [{ type: 'ant', count: 8, gap: 1.4 }] },
+    { bonus: 20, groups: [{ type: 'ant', count: 14, gap: 1.0 }] },
+    { bonus: 25, groups: [
+      { type: 'ant', count: 10, gap: 1.0 },
+      { type: 'silverfish', count: 4, gap: 2.0, delay: 4 },
+    ] },
+    { bonus: 25, groups: [
+      { type: 'ant', count: 8, gap: 1.0 },
+      { type: 'termite', count: 16, gap: 0.12, delay: 10 },
+    ] },
+    { bonus: 30, groups: [
+      { type: 'silverfish', count: 8, gap: 1.2 },
+      { type: 'ant', count: 10, gap: 0.8, delay: 2 },
+      { type: 'fireAnt', count: 3, gap: 2, delay: 8 },
+    ] },
+    { bonus: 30, groups: [
+      { type: 'ant', count: 16, gap: 0.7 },
+      { type: 'cockroach', count: 4, gap: 3, delay: 5 },
+      { type: 'termite', count: 14, gap: 0.12, delay: 14 },
+    ] },
+    { bonus: 35, groups: [
+      { type: 'fireAnt', count: 10, gap: 1.0 },
+      { type: 'caterpillar', count: 3, gap: 4, delay: 4 },
+      { type: 'silverfish', count: 12, gap: 0.7, delay: 10 },
+    ] },
+    { bonus: 35, groups: [
+      { type: 'termite', count: 30, gap: 0.1 },
+      { type: 'snail', count: 3, gap: 5, delay: 5 },
+      { type: 'cockroach', count: 6, gap: 2, delay: 12 },
+    ] },
+    { bonus: 40, groups: [
+      { type: 'cockroach', count: 8, gap: 2 },
+      { type: 'caterpillar', count: 5, gap: 2.5, delay: 3 },
+      { type: 'fireAnt', count: 12, gap: 0.7, delay: 8 },
+      { type: 'silverfish', count: 14, gap: 0.5, delay: 14 },
+    ] },
+    { bonus: 0, groups: [ // finale: the brood mothers arrive
+      { type: 'ant', count: 20, gap: 0.5 },
+      { type: 'broodBeetle', count: 3, gap: 6, delay: 6 },
+      { type: 'snail', count: 3, gap: 5, delay: 10 },
+      { type: 'cockroach', count: 8, gap: 1.8, delay: 16 },
+      { type: 'termite', count: 30, gap: 0.1, delay: 22 },
+    ] },
+  ],
 
   map: {
     cols: 18,

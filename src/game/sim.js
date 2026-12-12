@@ -6,13 +6,67 @@ import { CONFIG } from './config.js';
 import { pointAtDistance } from './path.js';
 
 export function step(state, dt) {
+  if (state.phase === 'won' || state.phase === 'lost') return; // game over: freeze
   state.time += dt;
-  spawnTestParade(state, dt);
+  spawnFromQueue(state, dt);
   moveEnemies(state, dt);
   updateTowers(state, dt);
   moveProjectiles(state, dt);
   // Remove bugs that died or reached the castle this tick.
   state.enemies = state.enemies.filter((e) => !e.dead && !e.reachedEnd);
+  checkWaveEnd(state);
+}
+
+// ---------- Waves ----------
+
+// Can the player start the next wave right now? Between waves always; during
+// a wave only once all its bugs have spawned ("call early" for bonus gold).
+export function canStartWave(state) {
+  if (state.wave >= CONFIG.waves.length) return false;
+  return state.phase === 'build' || (state.phase === 'wave' && state.spawnQueue.length === 0);
+}
+
+export function isEarlyCall(state) {
+  return state.phase === 'wave';
+}
+
+// Command: start the next wave (possibly early, overlapping the current one).
+export function startWave(state) {
+  if (!canStartWave(state)) return false;
+  if (isEarlyCall(state)) {
+    state.gold += CONFIG.earlyCallBonus;
+  } else {
+    state.waveTime = 0;
+  }
+  const wave = CONFIG.waves[state.wave];
+  state.wave++;
+  state.phase = 'wave';
+  state.unpaidBonus += wave.bonus; // paid when the field is clear
+  // Expand the groups into a timeline of single spawns, sorted by time.
+  const now = state.waveTime;
+  const spawns = wave.groups.flatMap((g) =>
+    Array.from({ length: g.count }, (_, i) => ({ type: g.type, at: now + (g.delay ?? 0) + i * g.gap })));
+  state.spawnQueue.push(...spawns); // "..." spreads the array into arguments
+  state.spawnQueue.sort((a, b) => a.at - b.at); // comparator, like Java's Comparator
+  return true;
+}
+
+function spawnFromQueue(state, dt) {
+  if (state.phase !== 'wave') return;
+  state.waveTime += dt;
+  while (state.spawnQueue.length > 0 && state.spawnQueue[0].at <= state.waveTime) {
+    spawnEnemy(state, state.spawnQueue.shift().type); // shift() = remove first item
+  }
+}
+
+function checkWaveEnd(state) {
+  if (state.lives <= 0) {
+    state.phase = 'lost';
+  } else if (state.phase === 'wave' && state.spawnQueue.length === 0 && state.enemies.length === 0) {
+    state.gold += state.unpaidBonus;
+    state.unpaidBonus = 0;
+    state.phase = state.wave >= CONFIG.waves.length ? 'won' : 'build';
+  }
 }
 
 // ---------- Commands ----------
@@ -52,35 +106,43 @@ export function sellTower(state, towerId) {
 
 // ---------- Bugs ----------
 
-// TEMPORARY: a looping parade of every bug type until waves exist.
-function spawnTestParade(state, dt) {
-  state.spawnTimer -= dt;
-  if (state.spawnTimer > 0) return;
-  const { groups, groupInterval } = CONFIG.testParade;
-  const [type, count] = groups[state.paradeIndex % groups.length];
-  // Members start at negative distances: they wait inside the spawner
-  // and walk out one after another, 0.6 tiles apart.
-  for (let i = 0; i < count; i++) spawnEnemy(state, type, -i * 0.6);
-  state.paradeIndex++;
-  state.spawnTimer += groupInterval;
-}
-
-export function spawnEnemy(state, type, dist = 0) { // "= 0": default parameter
+// lane = sideways offset from the path's center line, in tiles. Swarm bugs
+// get a random lane so they spread across the path width.
+export function spawnEnemy(state, type, dist = 0, lane = null) { // default parameters
   const def = CONFIG.enemies[type];
-  const start = pointAtDistance(state.map.waypoints, dist);
-  state.enemies.push({
+  const enemy = {
     id: state.nextId++,
     type,
     hp: def.hp,
     maxHp: def.hp,
     speed: def.speed,
     dist,             // tiles walked along the path: the bug's "progress"
-    x: start.x,       // position in tile coordinates, for towers and drawing
-    y: start.y,
+    lane: lane ?? (def.swarm ? (state.rng() - 0.5) * 0.6 : 0),
+    x: 0,             // position in tile coordinates, for towers and drawing
+    y: 0,
     slowTimer: 0,     // seconds of slow left
     slowAmount: 0,    // 0.4 = 40% slower
     regenBlock: 0,    // seconds until regeneration resumes (caterpillar)
-  });
+  };
+  placeOnPath(state, enemy);
+  state.enemies.push(enemy);
+}
+
+// Sets x/y from dist and lane. The sideways direction is measured from a
+// point slightly behind to slightly ahead, so lanes bend smoothly at corners.
+function placeOnPath(state, e) {
+  const wps = state.map.waypoints;
+  const p = pointAtDistance(wps, e.dist);
+  e.x = p.x;
+  e.y = p.y;
+  if (e.lane !== 0) {
+    const a = pointAtDistance(wps, e.dist - 0.3);
+    const b = pointAtDistance(wps, e.dist + 0.3);
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const len = Math.hypot(dx, dy) || 1; // "|| 1" avoids dividing by zero
+    e.x += (-dy / len) * e.lane;         // (-dy, dx) is perpendicular to (dx, dy)
+    e.y += (dx / len) * e.lane;
+  }
 }
 
 // Walk every bug forward. A bug that reaches the castle costs one life.
@@ -97,12 +159,10 @@ function moveEnemies(state, dt) {
       else e.hp = Math.min(e.maxHp, e.hp + def.regen * dt);
     }
     e.dist += speed * dt;
-    const p = pointAtDistance(state.map.waypoints, e.dist);
-    e.x = p.x;
-    e.y = p.y;
+    placeOnPath(state, e);
     if (e.dist >= state.map.length) {
       e.reachedEnd = true;
-      state.lives = Math.max(0, state.lives - 1); // no game over yet (step 4)
+      state.lives = Math.max(0, state.lives - 1);
     }
   }
 }
@@ -120,7 +180,7 @@ function damageEnemy(state, e, amount, element) {
     // Brood beetle: release its passengers just behind where it fell.
     if (def.onDeath) {
       for (let i = 0; i < def.onDeath.count; i++) {
-        spawnEnemy(state, def.onDeath.type, e.dist - i * 0.35);
+        spawnEnemy(state, def.onDeath.type, e.dist - i * 0.35, (state.rng() - 0.5) * 0.4);
       }
     }
   }

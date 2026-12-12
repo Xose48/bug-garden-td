@@ -67,6 +67,12 @@ export function createPanel({ canvas, panel, renderer, getState }) {
     }
   }
 
+  // After a restart: clear the selection and show the default panel.
+  function reset() {
+    view.selected = null;
+    rebuild();
+  }
+
   rebuild();
-  return { view, refresh };
+  return { view, refresh, reset };
 }

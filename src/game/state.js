@@ -22,8 +22,12 @@ export function createGame(seed = 1) {
     projectiles: [],
     kills: 0,
     nextId: 1,               // unique id for each spawned thing
-    spawnTimer: 0,           // seconds until the next test group (0 = right away)
-    paradeIndex: 0,          // which test group comes next
+    // Game flow: 'build' (between waves) -> 'wave' -> 'build' ... -> 'won' / 'lost'
+    phase: 'build',
+    wave: 0,                 // waves started so far (shown as "wave 3 / 10")
+    waveTime: 0,             // seconds since the current wave started
+    spawnQueue: [],          // upcoming bugs this wave: { type, at } sorted by time
+    unpaidBonus: 0,          // wave-clear gold, paid once the field is empty
     rng: createRng(seed),
   };
 }

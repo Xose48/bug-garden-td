@@ -51,6 +51,64 @@ canvas {
   font-size: 1.05rem;
 }
 
+/* Big, clear wave counter at the top of the side panel */
+#wave-box {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0.5rem 0.75rem;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.35);
+}
+#wave-box .label { font-size: 0.8rem; letter-spacing: 0.15em; opacity: 0.75; }
+#wave { font-size: 1.6rem; font-weight: 800; }
+
+#start-wave {
+  min-height: 3rem;
+  border: none;
+  border-radius: 10px;
+  background: #e8a33a;
+  color: #2a1a05;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+#start-wave:hover:not(:disabled) { background: #f2b552; }
+#start-wave:disabled { background: #6b6b5a; color: #ddd; cursor: default; }
+#start-wave.early { background: #c46ad8; color: #fff; } /* call early: purple */
+#start-wave.early:hover:not(:disabled) { background: #d382e6; }
+#start-wave small { display: block; font-weight: 400; font-size: 0.75rem; }
+
+/* Victory / defeat overlay. [hidden] must win over display:flex. */
+#overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.55);
+}
+#overlay[hidden] { display: none; }
+#overlay .card {
+  padding: 1.5rem 2rem;
+  border-radius: 16px;
+  background: #2f4a2a;
+  text-align: center;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+}
+#overlay h1 { margin: 0 0 0.5rem; }
+#restart {
+  margin-top: 0.75rem;
+  min-height: 3rem;
+  padding: 0 1.5rem;
+  border: none;
+  border-radius: 10px;
+  background: #e8a33a;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 #panel {
   display: flex;
   flex-direction: column;

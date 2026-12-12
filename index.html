@@ -11,15 +11,27 @@
   <main id="board">
     <canvas id="game"></canvas>
   </main>
-  <!-- Side panel on the right: stats on top, tower choices below -->
+  <!-- Side panel on the right: wave, stats, wave button, tower choices -->
   <aside id="side">
+    <div id="wave-box">
+      <span class="label">WAVE</span>
+      <span id="wave">0 / 10</span>
+    </div>
     <header id="hud">
       <span>🪙 <b id="gold">0</b></span>
       <span>❤️ <b id="lives">0</b></span>
-      <span>⏱ <b id="time">0</b>s</span>
     </header>
+    <button id="start-wave">▶ Start wave 1</button>
     <div id="panel"></div>
   </aside>
+  <!-- Victory / defeat screen, shown over everything -->
+  <div id="overlay" hidden>
+    <div class="card">
+      <h1 id="overlay-title"></h1>
+      <p id="overlay-text"></p>
+      <button id="restart">Play again</button>
+    </div>
+  </div>
   <!-- type="module" enables import/export between files -->
   <script type="module" src="src/main.js"></script>
 </body>

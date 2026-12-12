@@ -1,29 +1,27 @@
-// Entry point: wires logic, rendering and the HUD together, runs the loop.
+// Entry point: wires logic, rendering and UI together, runs the loop.
 
 import { CONFIG } from './game/config.js';
 import { createGame } from './game/state.js';
 import { step } from './game/sim.js';
 import { createRenderer } from './render/renderer.js';
 import { createPanel } from './ui/panel.js';
+import { createHud } from './ui/hud.js';
 
 const canvas = document.getElementById('game');
-const hud = {
-  gold: document.getElementById('gold'),
-  lives: document.getElementById('lives'),
-  time: document.getElementById('time'),
-};
 
 let state = createGame();
+const getState = () => state; // a getter, so restart can swap in a new state
 const renderer = createRenderer(canvas);
 renderer.resize(state);
 window.addEventListener('resize', () => renderer.resize(state)); // arrow function = lambda
 
-const ui = createPanel({
-  canvas,
-  panel: document.getElementById('panel'),
-  renderer,
-  getState: () => state, // a getter, so a restart can swap in a new state later
-});
+const ui = createPanel({ canvas, panel: document.getElementById('panel'), renderer, getState });
+const hud = createHud({ getState, onRestart: restart });
+
+function restart() {
+  state = createGame();
+  ui.reset();
+}
 
 // Fixed-timestep loop. The browser calls frame() ~60 times a second (more on
 // 120 Hz screens). We collect real elapsed time and run the simulation in
@@ -41,15 +39,9 @@ function frame(now) {
     accumulator -= CONFIG.TICK;
   }
   renderer.draw(state, ui.view);
-  updateHud();
+  hud.update();
   ui.refresh();
   requestAnimationFrame(frame); // ask for the next frame
-}
-
-function updateHud() {
-  hud.gold.textContent = state.gold;
-  hud.lives.textContent = state.lives;
-  hud.time.textContent = state.time.toFixed(1);
 }
 
 requestAnimationFrame(frame);
