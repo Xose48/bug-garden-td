@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- Makes phones use the real screen width instead of zooming out -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <title>Bug Garden TD</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header id="hud">
+    <span>🪙 <b id="gold">0</b></span>
+    <span>❤️ <b id="lives">0</b></span>
+    <span>⏱ <b id="time">0</b>s</span>
+  </header>
+  <main id="board">
+    <canvas id="game"></canvas>
+  </main>
+  <!-- type="module" enables import/export between files -->
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

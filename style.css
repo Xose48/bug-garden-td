@@ -1,0 +1,39 @@
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: #2f4a2a;
+  color: #fff;
+  font-family: system-ui, sans-serif;
+  /* Stop phones from scrolling/zooming while you tap the map */
+  touch-action: none;
+  overflow: hidden;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+}
+
+#hud {
+  display: flex;
+  gap: 1.5rem;
+  padding: 0.5rem 1rem;
+  font-size: 1.1rem;
+}
+
+/* The board takes all remaining space; the canvas is centered inside it */
+#board {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  padding: 0.5rem;
+}
+
+canvas {
+  border-radius: 12px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+}

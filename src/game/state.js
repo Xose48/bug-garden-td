@@ -1,0 +1,23 @@
+// Creates a fresh game state: one plain object holding everything about a game.
+// Rendering and UI only read it; only sim.js changes it.
+
+import { CONFIG } from './config.js';
+import { pathTiles } from './path.js';
+import { createRng } from './rng.js';
+
+export function createGame(seed = 1) {
+  return {
+    time: 0,                 // seconds of game time elapsed
+    gold: CONFIG.startGold,
+    lives: CONFIG.startLives,
+    map: {
+      cols: CONFIG.map.cols,
+      rows: CONFIG.map.rows,
+      waypoints: CONFIG.map.waypoints,
+      pathTiles: pathTiles(CONFIG.map.waypoints),
+    },
+    towers: [],
+    enemies: [],
+    rng: createRng(seed),
+  };
+}
