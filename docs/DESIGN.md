@@ -84,6 +84,10 @@ Core principles:
 ## Later (parking lot — not in v1)
 - Tower upgrades, with two specialization paths per tower that can be
   partly combined (Bloons TD 6 style)
+- 4th tower: Honeybee Hive, the money plant (chosen over Golden Acorn Tree
+  and Coin Lily). A flowering plant with a hive that makes honey gold.
+  Its two upgrade paths: one active (you interact with it to collect the
+  money) and one passive (pays out by itself).
 - Pillbug: curls up and rolls faster after being hit (Frostbloom counters)
 - Bugs look small at the current tile size: consider bigger art or zoom
 - More elements (poison, lightning...) and elemental combo towers
