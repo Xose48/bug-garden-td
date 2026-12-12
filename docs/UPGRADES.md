@@ -19,8 +19,8 @@ Guiding ideas:
 - Path A and B should both be good, for different bugs/situations, so the
   choice depends on the wave mix and on your other towers.
 
-Rough cost scale (placeholder): tier 2 ≈ 60% of the tower's price, tier 3 ≈
-120%, tier 4 ≈ 250%. Selling refunds 70% of everything spent, as today.
+Cost scale: see "Decided" below. Selling refunds 70% of everything spent,
+as today.
 
 ## 🌿 Thornbush: physical, hitscan, fast light hits
 
@@ -58,11 +58,18 @@ Same structure fits: tier 2 = more honey; split at tier 3 into the
 **active** path (you tap to collect, pays better) and the **passive** path
 (pays by itself, less). See DESIGN.md "Later" for its balance rules.
 
-## Open questions
+## Decided
 
-1. Are the paths exclusive (pick one forever), or partly combinable
-   (e.g. your path to tier 4 plus the other path's tier 3)?
-2. Can you upgrade during a wave, or only between waves?
-3. Should every tier change the tower's look, or only the path choice?
-4. How expensive should a fully upgraded tower be compared to its base price?
-5. Do the path ideas above feel right per tower? Any you'd swap?
+- **Paths are partly combinable**: your main path can go to tier 4, and you
+  may also buy the other path's tier 3 (but never both tier 4s).
+- **Upgrade any time**, even mid-wave.
+- **Every tier changes the tower's look** (tier 2 a bit bigger, each path
+  its own look at tiers 3 and 4).
+- **Fully upgraded ≈ 8× the base price** in total: tier 4 is a big late-game
+  investment. Placeholder split (×base price): tier 2 ≈ 0.8, tier 3 ≈ 1.6
+  (each), tier 4 ≈ 4.6. E.g. Thornbush 45: 36 / 72 / 207 → ~360 for one
+  path to tier 4, plus 72 for the other path's tier 3.
+
+## Still open
+
+- Do the path ideas above feel right per tower? Any you'd swap?
