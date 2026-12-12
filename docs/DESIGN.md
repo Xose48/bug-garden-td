@@ -47,6 +47,9 @@ Core principles:
   - Victory / defeat screen with "Play again".
   - Balance check: `npm run check` runs bot playtests (no towers, single
     tower types, mixed, mixed + calling early).
+- Feedback ("juice"): simple soft shadows under everything; towers recoil
+  when firing; hit flash; on death a squish, a pop ring and particles, a
+  floating "+gold" number, and a corpse that lies 10 s then fades.
 - Gold per kill + wave-clear bonus; sell towers for a partial refund. 10 lives.
 - Tap/click a grass tile, then pick a tower. Same flow for touch and mouse.
   Side panel on the right (stats + tower choices), map on the left;
