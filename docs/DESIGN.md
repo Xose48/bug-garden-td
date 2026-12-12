@@ -24,18 +24,20 @@ Core principles:
   | Thornbush  | Physical | Fast, light hits. Cheap. Good vs. swarms          |
   | Frostbloom | Frost    | Slower, modest hits that slow bugs. Lowest damage |
   | Sunflower  | Fire     | Constant beam that heats up on one target. Short range, tank killer |
-- Bugs: 8 types, cartoon style with personality (big eyes, outlines, one
-  prop or trait each). Preview them all at /tools/gallery.html.
-  | Bug          | Personality                      | Mechanic                                  |
-  |--------------|----------------------------------|-------------------------------------------|
-  | Worker Ant   | Cheerful laborer in a hard hat   | Baseline; the weakest single bug          |
-  | Termite      | Pale, tiny, all teeth            | Comes in swarms                           |
-  | Silverfish   | Sleek, determined speedster      | 2× speed; weak to fire                    |
-  | Fire Ant     | Hot-headed punk, flame mohawk    | Resists fire, weak to frost               |
-  | Cockroach    | Armored tough guy in shades      | Tank; resists physical, weak to fire      |
-  | Caterpillar  | Happy wiggly chain               | Regenerates; fire stops it for 3 s        |
-  | Snail        | Sleepy, slimy, purple shell      | Very slow, huge HP; slows are halved      |
-  | Brood Beetle | Crowned mother beetle            | Mini-boss; releases 4 ants on death       |
+- Bugs: 8 types. Art direction: creatures of an RPG world. Still animals
+  (no clothes, props or gear), but with exaggerated monster features — big
+  jaws, spikes, horns, glowing parts — and soft shaded bodies with outlines.
+  Preview them all at /tools/gallery.html.
+  | Bug          | Look                                         | Mechanic                             |
+  |--------------|----------------------------------------------|--------------------------------------|
+  | Worker Ant   | Common grunt, oversized snapping mandibles   | Baseline; the weakest single bug     |
+  | Termite      | Pale soft body, huge head, chomping jaws     | Comes in swarms                      |
+  | Silverfish   | Darting predator, rippling fins, whip antennae | 2× speed; weak to fire             |
+  | Fire Ant     | Living ember: glowing lava cracks, fire plume | Resists fire, weak to frost         |
+  | Cockroach    | Armored brute, chitin plates, ramming horn   | Tank; resists physical, weak to fire |
+  | Caterpillar  | Spiny crawler with eyespots, glows when healing | Regenerates; fire stops it for 3 s |
+  | Snail        | Ancient sleepy giant, crystals on its shell  | Very slow, huge HP; slows are halved |
+  | Brood Beetle | Hive mother: stag jaws, glowing egg sacs     | Mini-boss; releases 4 ants on death  |
 - Waves: 8–10 of increasing difficulty. Open with ants only, then mix in
   silverfish, then introduce the special bugs one at a time. Later bugs are
   stronger at baseline than the ant.
