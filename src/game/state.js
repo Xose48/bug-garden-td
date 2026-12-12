@@ -31,6 +31,7 @@ export function createGame(seed = 1) {
     waveTime: 0,             // seconds since the current wave started
     spawnQueue: [],          // upcoming bugs this wave: { type, at } sorted by time
     unpaidBonus: 0,          // wave-clear gold, paid once the field is empty
+    autoWaveAt: null,        // game time when the next wave starts by itself
     rng: createRng(seed),
   };
 }

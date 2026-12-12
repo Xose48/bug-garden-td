@@ -21,9 +21,12 @@ Core principles:
   clear personality and job (our own plants, not a copy of its towers).
   | Tower      | Element  | Role                                              |
   |------------|----------|---------------------------------------------------|
-  | Thornbush  | Physical | Fast, light hits. Cheap. Good vs. swarms          |
-  | Frostbloom | Frost    | Slower, modest hits that slow bugs. Lowest damage |
-  | Sunflower  | Fire     | Constant beam that heats up on one target. Short range, tank killer |
+  | Thornbush  | Physical | Fast, light hits. Cheap. Good vs. swarms. Hitscan: never misses |
+  | Frostbloom | Frost    | Slower hits that slow bugs. Its shard travels and is lost if the target dies, so it hits a bit harder |
+  | Sunflower  | Fire     | Constant beam that heats up on one target. Shortest range, hardest punch, tank killer |
+  - Range proportions: Sunflower < Thornbush < Frostbloom (about 45 : 55 : 65).
+  - Every tower has a targeting priority: First, Last, Strong (most HP),
+    Weak (least HP), re-checked continuously.
 - Bugs: 8 types. Art direction: creatures of an RPG world. Still animals
   (no clothes, props or gear), but with exaggerated monster features — big
   jaws, spikes, horns, glowing parts — and soft shaded bodies with outlines.
@@ -44,6 +47,8 @@ Core principles:
   - Big wave counter at the top of the side panel; "Start wave" button.
   - Call early: once a wave has fully spawned you can start the next one
     for +15 gold (risk vs. reward). Wave-clear bonus paid when the field is empty.
+  - Auto waves: once the field is clear, the next wave starts by itself after
+    a 3 s countdown (tap to skip). The first wave waits for the player.
   - Victory / defeat screen with "Play again".
   - Balance check: `npm run check` runs bot playtests (no towers, single
     tower types, mixed, mixed + calling early).

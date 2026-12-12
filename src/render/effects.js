@@ -8,9 +8,10 @@ import { pointAtDistance } from '../game/path.js';
 const CORPSE_SECONDS = 10;  // how long a corpse stays
 const CORPSE_FADE = 3;      // fades out during its last 3 seconds
 const SQUISH_SECONDS = 0.15;
+const STREAK_SECONDS = 0.12; // hitscan thorn streak: a brief flash
 
 export function createEffects() {
-  let corpses = [], particles = [], texts = [], rings = [];
+  let corpses = [], particles = [], texts = [], rings = [], streaks = [];
   let lastState = null, lastTime = 0;
 
   // Read new events and advance all effects by the game time that passed.
@@ -18,7 +19,7 @@ export function createEffects() {
   // the debug speed control.
   function sync(state) {
     if (state !== lastState) { // a restart swapped in a new game: start clean
-      corpses = []; particles = []; texts = []; rings = [];
+      corpses = []; particles = []; texts = []; rings = []; streaks = [];
       lastState = state;
       lastTime = state.time;
     }
@@ -28,6 +29,7 @@ export function createEffects() {
     // main.js empties the list after effects and sound have both seen it.
     for (const ev of state.events) {
       if (ev.kind === 'kill') onKill(state, ev);
+      else if (ev.kind === 'streak') streaks.push({ ...ev, age: 0 });
     }
 
     for (const c of corpses) c.age += dt;
@@ -40,6 +42,8 @@ export function createEffects() {
     }
     for (const t of texts) t.age += dt;
     for (const r of rings) r.age += dt;
+    for (const s of streaks) s.age += dt;
+    streaks = streaks.filter((s) => s.age < STREAK_SECONDS);
     // Keep only effects that are still alive.
     corpses = corpses.filter((c) => c.age < CORPSE_SECONDS);
     particles = particles.filter((p) => p.age < p.life);
@@ -93,6 +97,22 @@ export function createEffects() {
 
   // Drawn on top of everything on the map.
   function drawAir(ctx, tile, px) {
+    // Hitscan thorn: a sharp streak from the bush to the bug that thins and
+    // fades fast, with a bright tip where it struck.
+    ctx.lineCap = 'round';
+    for (const s of streaks) {
+      const k = 1 - s.age / STREAK_SECONDS; // 1 -> 0
+      ctx.strokeStyle = `rgba(230,255,190,${0.9 * k})`;
+      ctx.lineWidth = Math.max(1, tile * 0.09 * k);
+      ctx.beginPath();
+      ctx.moveTo(px(s.x1), px(s.y1));
+      ctx.lineTo(px(s.x2), px(s.y2));
+      ctx.stroke();
+      ctx.fillStyle = `rgba(255,255,255,${k})`;
+      ctx.beginPath();
+      ctx.arc(px(s.x2), px(s.y2), tile * 0.12 * k, 0, Math.PI * 2);
+      ctx.fill();
+    }
     for (const r of rings) { // quick expanding white "pop" ring
       const t = r.age / 0.25;
       ctx.strokeStyle = `rgba(255,255,255,${0.8 * (1 - t)})`;

@@ -2,9 +2,10 @@
 // to plant or sell. Pointer events cover mouse, touch and pen with one API.
 
 import { CONFIG } from '../game/config.js';
-import { canPlace, placeTower, sellTower, sellValue, towerAt } from '../game/sim.js';
+import { canPlace, placeTower, sellTower, sellValue, towerAt, setPriority } from '../game/sim.js';
 
 const ICONS = { thornbush: '🌿', frostbloom: '❄️', sunflower: '🌻' };
+const PRIORITY_LABELS = { first: 'First', last: 'Last', strong: 'Strong', weak: 'Weak' };
 
 export function createPanel({ canvas, panel, renderer, getState }) {
   // Shared with the renderer: selected tile, and which tower button is
@@ -36,6 +37,9 @@ export function createPanel({ canvas, panel, renderer, getState }) {
     const { col, row } = view.selected;
     if (button.dataset.build) {
       placeTower(state, button.dataset.build, col, row); // stays selected: shows range
+    } else if (button.dataset.priority) {
+      const tower = towerAt(state, col, row);
+      if (tower) setPriority(state, tower.id, button.dataset.priority);
     } else if (button.dataset.sell) {
       sellTower(state, Number(button.dataset.sell));
       view.selected = null;
@@ -53,8 +57,15 @@ export function createPanel({ canvas, panel, renderer, getState }) {
       panel.innerHTML = '<span class="hint">Tap a grass tile to plant a tower.</span>';
     } else if (tower) {
       const def = CONFIG.towers[tower.type];
+      // Segmented control: the active priority gets the "active" class.
+      const priorityButtons = CONFIG.priorities.map((p) => `
+        <button class="prio ${tower.priority === p ? 'active' : ''}" data-priority="${p}">
+          ${PRIORITY_LABELS[p]}
+        </button>`).join('');
       panel.innerHTML = `
         <span class="info">${ICONS[tower.type]} <b>${def.name}</b> — ${def.blurb}</span>
+        <span class="label">Target</span>
+        <div class="prio-row">${priorityButtons}</div>
         <button data-sell="${tower.id}">Sell for 🪙 ${sellValue(tower)}</button>`;
     } else {
       // Object.entries gives [key, value] pairs, like Python's dict.items().

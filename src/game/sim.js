@@ -8,6 +8,10 @@ import { pointAtDistance } from './path.js';
 export function step(state, dt) {
   if (state.phase === 'won' || state.phase === 'lost') return; // game over: freeze
   state.time += dt;
+  // Between waves: the next one starts by itself when the countdown ends.
+  if (state.phase === 'build' && state.autoWaveAt !== null && state.time >= state.autoWaveAt) {
+    startWave(state);
+  }
   spawnFromQueue(state, dt);
   moveEnemies(state, dt);
   updateTowers(state, dt);
@@ -35,6 +39,7 @@ export function isEarlyCall(state) {
 // Command: start the next wave (possibly early, overlapping the current one).
 export function startWave(state) {
   if (!canStartWave(state)) return false;
+  state.autoWaveAt = null; // any running countdown is done
   if (isEarlyCall(state)) {
     state.gold += CONFIG.earlyCallBonus;
   } else {
@@ -68,7 +73,15 @@ function checkWaveEnd(state) {
     state.gold += state.unpaidBonus;
     state.unpaidBonus = 0;
     state.phase = state.wave >= CONFIG.waves.length ? 'won' : 'build';
+    // Field is clear: the next wave starts on its own after a short breather.
+    // (The very first wave still waits for the player's click.)
+    if (state.phase === 'build') state.autoWaveAt = state.time + CONFIG.autoWaveDelay;
   }
+}
+
+// Seconds until the next wave starts by itself, or null if none is counting.
+export function autoWaveIn(state) {
+  return state.autoWaveAt === null ? null : Math.max(0, state.autoWaveAt - state.time);
 }
 
 // ---------- Commands ----------
@@ -89,9 +102,21 @@ export function placeTower(state, type, col, row) {
   const def = CONFIG.towers[type];
   if (!def || !canPlace(state, col, row) || state.gold < def.cost) return null;
   state.gold -= def.cost;
-  const tower = { id: state.nextId++, type, col, row, cooldown: 0, targetId: null, beamTime: 0 };
+  const tower = {
+    id: state.nextId++, type, col, row,
+    priority: 'first', // which bug in range to attack; see CONFIG.priorities
+    cooldown: 0, targetId: null, beamTime: 0,
+  };
   state.towers.push(tower);
   return tower;
+}
+
+// Command: change a tower's targeting priority.
+export function setPriority(state, towerId, priority) {
+  const tower = state.towers.find((t) => t.id === towerId);
+  if (!tower || !CONFIG.priorities.includes(priority)) return false;
+  tower.priority = priority;
+  return true;
 }
 
 export function sellValue(tower) {
@@ -204,21 +229,42 @@ function inRange(t, e, range) {
   return !e.dead && dx * dx + dy * dy <= range * range; // compare squared: no sqrt
 }
 
-// Target the bug in range that is furthest along: the most dangerous one.
+// How each priority compares two bugs: true if `a` is a better pick than `b`.
+// Ties on HP go to the bug further along the path.
+const BETTER = {
+  first: (a, b) => a.dist > b.dist,
+  last: (a, b) => a.dist < b.dist,
+  strong: (a, b) => a.hp > b.hp || (a.hp === b.hp && a.dist > b.dist),
+  weak: (a, b) => a.hp < b.hp || (a.hp === b.hp && a.dist > b.dist),
+};
+
+// The best bug in range according to the tower's priority (or null).
+// Re-evaluated every time, so Strong/Weak follow HP as it changes.
 function findTarget(state, t, range) {
+  const better = BETTER[t.priority ?? 'first'];
   let best = null;
   for (const e of state.enemies) {
-    if (inRange(t, e, range) && (!best || e.dist > best.dist)) best = e;
+    if (inRange(t, e, range) && (!best || better(e, best))) best = e;
   }
   return best;
 }
 
-// Thornbush and Frostbloom: fire a projectile every 1/fireRate seconds.
+// Thornbush and Frostbloom: shoot every 1/fireRate seconds.
+// 'hitscan' hits instantly (Thornbush); 'projectile' launches a shard that
+// travels to the target (Frostbloom).
 function updateShooter(state, t, def, dt) {
   t.cooldown = Math.max(0, t.cooldown - dt);
   if (t.cooldown > 0) return;
   const target = findTarget(state, t, def.range);
   if (!target) return; // stay ready: fire the moment a bug walks in
+  t.cooldown = 1 / def.fireRate;
+  state.events.push({ kind: 'shot', tower: t.type });
+  if (def.attack === 'hitscan') {
+    // The renderer draws a quick streak from the tower to the bug.
+    state.events.push({ kind: 'streak', tower: t.type, x1: t.col, y1: t.row, x2: target.x, y2: target.y });
+    applyHit(state, target, def.damage, def.element, def.slow ?? 0, def.slowDuration ?? 0);
+    return;
+  }
   state.projectiles.push({
     id: state.nextId++,
     kind: t.type,
@@ -231,16 +277,25 @@ function updateShooter(state, t, def, dt) {
     slow: def.slow ?? 0,              // ?? = "use 0 if undefined"
     slowDuration: def.slowDuration ?? 0,
   });
-  t.cooldown = 1 / def.fireRate;
-  state.events.push({ kind: 'shot', tower: t.type });
 }
 
-// Sunflower: keep burning the same bug; damage ramps up the longer it holds.
+// One hit landing on a bug: damage, plus a slow if the attack has one.
+function applyHit(state, target, damage, element, slow, slowDuration) {
+  target.lastHit = state.time; // for the renderer's hit flash
+  damageEnemy(state, target, damage, element);
+  if (slow > 0) {
+    target.slowAmount = slow;
+    target.slowTimer = slowDuration; // refresh, doesn't stack
+  }
+}
+
+// Sunflower: burn the best bug by priority; damage ramps up the longer it
+// stays on the same one. Switching targets starts it cold again.
 function updateBeam(state, t, def, dt) {
-  let target = state.enemies.find((e) => e.id === t.targetId);
-  if (!target || !inRange(t, target, def.range)) {
-    target = findTarget(state, t, def.range);
-    t.targetId = target ? target.id : null;
+  const target = findTarget(state, t, def.range);
+  const newId = target ? target.id : null;
+  if (newId !== t.targetId) {
+    t.targetId = newId;
     t.beamTime = 0; // new target: start cold again
     if (target) state.events.push({ kind: 'beamStart', tower: t.type });
   }
@@ -260,12 +315,7 @@ function moveProjectiles(state, dt) {
     const distance = Math.hypot(dx, dy);
     const move = p.speed * dt;
     if (distance <= move) {
-      target.lastHit = state.time; // for the renderer's hit flash
-      damageEnemy(state, target, p.damage, p.element);
-      if (p.slow > 0) {
-        target.slowAmount = p.slow;
-        target.slowTimer = p.slowDuration; // refresh, doesn't stack
-      }
+      applyHit(state, target, p.damage, p.element, p.slow, p.slowDuration);
       p.done = true;
     } else {
       p.x += (dx / distance) * move;

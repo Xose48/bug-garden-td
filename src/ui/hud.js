@@ -2,7 +2,7 @@
 // button, and the victory/defeat screen. Updated every frame from the state.
 
 import { CONFIG } from '../game/config.js';
-import { startWave, canStartWave, isEarlyCall } from '../game/sim.js';
+import { startWave, canStartWave, isEarlyCall, autoWaveIn } from '../game/sim.js';
 
 export function createHud({ getState, onRestart }) {
   const $ = (id) => document.getElementById(id); // tiny helper; "$" is a legal name
@@ -34,6 +34,9 @@ export function createHud({ getState, onRestart }) {
       setHtml(startButton, `Wave in progress <small>${bugsLeft} bugs left</small>`);
     } else if (isEarlyCall(s)) {
       setHtml(startButton, `⏩ Call wave ${s.wave + 1} early <small>+${CONFIG.earlyCallBonus} gold</small>`);
+    } else if (autoWaveIn(s) !== null) {
+      // Countdown: Math.ceil shows 3, 2, 1 rather than 2.4, 1.4...
+      setHtml(startButton, `▶ Wave ${s.wave + 1} in ${Math.ceil(autoWaveIn(s))}… <small>tap to start now</small>`);
     } else {
       setHtml(startButton, `▶ Start wave ${s.wave + 1}`);
     }

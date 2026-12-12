@@ -9,6 +9,10 @@ export const CONFIG = {
   startLives: 10,
   sellRefund: 0.7, // selling a tower gives back 70% of its cost
 
+  // Targeting priorities a tower can use. First = furthest along the path,
+  // Last = least far, Strong = most HP right now, Weak = least HP right now.
+  priorities: ['first', 'last', 'strong', 'weak'],
+
   // Bug stats. speed is in tiles per second; the ant (1.5) is "normal" speed.
   // reward = gold for a kill. mult = damage taken per element:
   // above 1 = weak to it, below 1 = resists it. Never 0: no immunities.
@@ -57,15 +61,18 @@ export const CONFIG = {
   // longest (about 45 : 55 : 65).
   towers: {
     // Fast, weak hits. Great against many weak bugs.
+    // Hitscan: the thorn hits instantly, it can never miss.
     thornbush: {
       name: 'Thornbush', element: 'physical', cost: 45, range: 2.5,
-      attack: 'projectile', damage: 2, fireRate: 2.5, projectileSpeed: 9,
+      attack: 'hitscan', damage: 2, fireRate: 2.5,
       blurb: 'Fast, light thorns',
     },
     // Slow, modest hits that chill bugs. Lowest damage: the slow is its power.
+    // Its ice shard travels, and is lost if the target dies first, so each
+    // hit punches a bit harder.
     frostbloom: {
       name: 'Frostbloom', element: 'frost', cost: 50, range: 3.0,
-      attack: 'projectile', damage: 3, fireRate: 0.8, projectileSpeed: 6,
+      attack: 'projectile', damage: 4, fireRate: 0.8, projectileSpeed: 6,
       slow: 0.4, slowDuration: 1.5, // 40% slower for 1.5 s
       blurb: 'Slows bugs',
     },
@@ -73,13 +80,16 @@ export const CONFIG = {
     // Short range; weak against swarms, deadly against tough single bugs.
     sunflower: {
       name: 'Sunflower', element: 'fire', cost: 60, range: 2.0,
-      attack: 'beam', dpsStart: 2, dpsMax: 8, rampTime: 3, // 2 -> 8 dmg/s over 3 s
+      attack: 'beam', dpsStart: 3, dpsMax: 12, rampTime: 2.5, // 3 -> 12 dmg/s over 2.5 s
       blurb: 'Sun beam, heats up',
     },
   },
 
   // Calling the next wave while bugs are still walking pays this much gold.
   earlyCallBonus: 15,
+  // When a wave is cleared, the next one starts by itself after this many
+  // seconds (a breather to plant a tower). 0 = immediately.
+  autoWaveDelay: 3,
 
   // Waves. Each group: `count` bugs of `type`, one every `gap` seconds,
   // starting `delay` seconds into the wave. bonus = gold for clearing it.

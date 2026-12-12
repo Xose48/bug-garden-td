@@ -129,6 +129,16 @@ canvas {
 }
 
 #panel .hint { opacity: 0.75; font-size: 0.9rem; }
+#panel .label { font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.7; }
+
+/* Targeting priority: four buttons in a 2x2 grid, the active one highlighted */
+#panel .prio-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.3rem; }
+#panel button.prio {
+  justify-content: center;
+  min-height: 2.4rem;
+  background: rgba(0, 0, 0, 0.25);
+}
+#panel button.prio.active { background: #e8a33a; color: #2a1a05; font-weight: 700; }
 #panel .info { font-size: 0.95rem; }
 
 #panel button {

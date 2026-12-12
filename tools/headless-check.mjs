@@ -3,7 +3,7 @@
 
 import { CONFIG } from '../src/game/config.js';
 import { createGame } from '../src/game/state.js';
-import { step, placeTower, sellTower, spawnEnemy, startWave } from '../src/game/sim.js';
+import { step, placeTower, sellTower, spawnEnemy, startWave, setPriority } from '../src/game/sim.js';
 import { pathLength } from '../src/game/path.js';
 
 // ---------- Rule checks ----------
@@ -42,6 +42,30 @@ const sw = createGame();
 for (let i = 0; i < 10; i++) spawnEnemy(sw, 'termite', 5);
 const lanes = sw.enemies.map((e) => e.lane);
 console.log('Termite lanes spread:', (Math.max(...lanes) - Math.min(...lanes)).toFixed(2), 'tiles wide');
+
+// Targeting priorities: three bugs in range, each priority picks a different one.
+// Thornbush is hitscan, so the hit bug is the one whose HP dropped.
+const picks = CONFIG.priorities.map((p) => {
+  const g = createGame();
+  const tw = placeTower(g, 'thornbush', 3, 4);
+  setPriority(g, tw.id, p);
+  spawnEnemy(g, 'ant', 5); spawnEnemy(g, 'cockroach', 6); spawnEnemy(g, 'ant', 7);
+  g.enemies[0].hp = 5; // a wounded ant at the back
+  const before = g.enemies.map((e) => e.hp);
+  step(g, CONFIG.TICK);
+  return `${p}=${['backAnt', 'roach', 'frontAnt'][g.enemies.findIndex((e, i) => e.hp < before[i])]}`;
+});
+console.log('Priorities:', picks.join(' '),
+  picks.join() === 'first=frontAnt,last=backAnt,strong=roach,weak=backAnt' ? 'OK' : 'WRONG');
+
+// Auto wave: after wave 1 is cleared with no clicks, wave 2 starts by itself.
+const aw = createGame();
+startWave(aw);
+aw.enemies.length = 0; aw.spawnQueue.length = 0; // pretend wave 1 is cleared
+step(aw, CONFIG.TICK);
+const clearedAt = aw.time;
+while (aw.wave === 1 && aw.time < clearedAt + 10) step(aw, CONFIG.TICK);
+console.log('Next wave auto-starts after', (aw.time - clearedAt).toFixed(1), 's:', aw.wave === 2);
 
 // ---------- Bot playtests ----------
 // A bot follows a fixed build order: before each wave it buys the next towers
