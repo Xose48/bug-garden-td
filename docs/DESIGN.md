@@ -90,6 +90,9 @@ Core principles:
   money) and one passive (pays out by itself).
   Balance: building Hives must out-earn not building them (a real
   investment), but never runaway money like fully invested Bloons TD6 banks.
+- Economy: normal income (kill gold, wave bonuses) should itself grow in an
+  interesting way over a game, so progression works even with just one Hive
+  (likely all you can afford on a really hard level).
 - Pillbug: curls up and rolls faster after being hit (Frostbloom counters)
 - Bugs look small at the current tile size: consider bigger art or zoom
 - More elements (poison, lightning...) and elemental combo towers
