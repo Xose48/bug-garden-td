@@ -86,14 +86,14 @@ export const CONFIG = {
   },
 
   map: {
-    cols: 20,
-    rows: 12,
+    cols: 18,
+    rows: 10,
     // The path as corner points in tile coordinates [col, row].
     // Bugs walk from the first point (spawner) to the last (your castle).
-    // Length: 56 tiles, so about 37 s for an ant.
+    // Length: 54 tiles, so about 36 s for an ant.
     waypoints: [
-      [0, 1], [3, 1], [3, 9], [6, 9], [6, 4], [9, 4], [9, 10],
-      [13, 10], [13, 1], [17, 1], [17, 10], [19, 10],
+      [0, 0], [2, 0], [2, 8], [5, 8], [5, 3], [8, 3], [8, 9],
+      [12, 9], [12, 0], [16, 0], [16, 9], [17, 9],
     ],
   },
 };

@@ -13,7 +13,7 @@ Core principles:
 - **Flavor.** Each tower and bug should feel distinct in look and behavior.
 
 ## Version 1 scope (current)
-- One map (20×12), one winding path on a grid. Build only on grass.
+- One map (18×10), one winding path on a grid. Build only on grass.
   Bugs come out of a purple spawner (top left) and walk to your castle
   (bottom right). The path takes an ant at least 30 s to cross.
 - Towers:

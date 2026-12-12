@@ -22,31 +22,32 @@ if (crossSeconds < 30) console.log('WARNING: path is shorter than the 30 s targe
 
 // Placement rules.
 const s = createGame();
-console.log('Place on path refused:', placeTower(s, 'thornbush', 3, 3) === null);
-const t = placeTower(s, 'thornbush', 4, 3);
+console.log('Place on path refused:', placeTower(s, 'thornbush', 2, 2) === null);
+const t = placeTower(s, 'thornbush', 3, 2);
 console.log('Place on grass works:', t !== null, '| gold now', s.gold);
-console.log('Same tile twice refused:', placeTower(s, 'thornbush', 4, 3) === null);
+console.log('Same tile twice refused:', placeTower(s, 'thornbush', 3, 2) === null);
 sellTower(s, t.id);
 console.log('Sold, gold back to', s.gold);
 
 // The test parade (every bug type) for 2 minutes, against different defenses.
+// Towers sit beside the first vertical stretch of path (column 2).
 const T = 120;
 run('No towers       ', () => {}, T);
-run('3x Thornbush    ', (st) => { st.gold = 999; for (const r of [3, 5, 7]) placeTower(st, 'thornbush', 4, r); }, T);
-run('3x Sunflower    ', (st) => { st.gold = 999; for (const r of [3, 5, 7]) placeTower(st, 'sunflower', 4, r); }, T);
+run('3x Thornbush    ', (st) => { st.gold = 999; for (const r of [2, 4, 6]) placeTower(st, 'thornbush', 3, r); }, T);
+run('3x Sunflower    ', (st) => { st.gold = 999; for (const r of [2, 4, 6]) placeTower(st, 'sunflower', 3, r); }, T);
 run('Mixed 3+2+2     ', (st) => {
   st.gold = 999;
-  for (const r of [3, 5, 7]) placeTower(st, 'thornbush', 4, r);
-  for (const r of [2, 6]) placeTower(st, 'frostbloom', 2, r);
-  for (const r of [5, 8]) placeTower(st, 'sunflower', 5, r);
+  for (const r of [2, 4, 6]) placeTower(st, 'thornbush', 3, r);
+  for (const r of [1, 5]) placeTower(st, 'frostbloom', 1, r);
+  for (const r of [4, 7]) placeTower(st, 'sunflower', 4, r);
 }, T);
 
 // Abilities. Brood beetle: put a nearly dead one next to a Sunflower.
 const b = createGame();
 b.spawnTimer = 999; // no parade
-spawnEnemy(b, 'broodBeetle', 5); // 5 tiles in: on the first vertical stretch, at (3, 3)
+spawnEnemy(b, 'broodBeetle', 5); // 5 tiles in: on the first vertical stretch, at (2, 3)
 b.enemies[0].hp = 0.01;
-placeTower(b, 'sunflower', 4, 3);
+placeTower(b, 'sunflower', 3, 3);
 for (let i = 0; i < 10; i++) step(b, CONFIG.TICK);
 const ants = b.enemies.filter((e) => e.type === 'ant').length;
 console.log('Brood beetle death releases 4 ants:', ants === 4, `(${ants})`);
