@@ -53,6 +53,8 @@ export const CONFIG = {
   },
 
   // Towers. range is in tiles from the tower's center.
+  // Range proportions: Sunflower shortest, Thornbush medium, Frostbloom
+  // longest (about 45 : 55 : 65).
   towers: {
     // Fast, weak hits. Great against many weak bugs.
     thornbush: {
@@ -62,7 +64,7 @@ export const CONFIG = {
     },
     // Slow, modest hits that chill bugs. Lowest damage: the slow is its power.
     frostbloom: {
-      name: 'Frostbloom', element: 'frost', cost: 50, range: 2.5,
+      name: 'Frostbloom', element: 'frost', cost: 50, range: 3.0,
       attack: 'projectile', damage: 3, fireRate: 0.8, projectileSpeed: 6,
       slow: 0.4, slowDuration: 1.5, // 40% slower for 1.5 s
       blurb: 'Slows bugs',
