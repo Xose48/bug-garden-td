@@ -22,7 +22,8 @@ export function createGame(seed = 1) {
     projectiles: [],
     kills: 0,
     nextId: 1,               // unique id for each spawned thing
-    spawnTimer: 0,           // seconds until the next test ant (0 = right away)
+    spawnTimer: 0,           // seconds until the next test group (0 = right away)
+    paradeIndex: 0,          // which test group comes next
     rng: createRng(seed),
   };
 }

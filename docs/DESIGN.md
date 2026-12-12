@@ -24,13 +24,21 @@ Core principles:
   | Thornbush  | Physical | Fast, light hits. Cheap. Good vs. swarms          |
   | Frostbloom | Frost    | Slower, modest hits that slow bugs. Lowest damage |
   | Sunflower  | Fire     | Constant beam that heats up on one target. Short range, tank killer |
-- Bugs:
-  | Bug        | Role    | Notes                                   |
-  |------------|---------|-----------------------------------------|
-  | Ant        | Default | Balanced                                |
-  | Cockroach  | Tank    | Slow, lots of HP, armored vs. physical  |
-  | Silverfish | Fast    | Low HP, quick, fragile vs. fire         |
-- 8 waves of increasing difficulty.
+- Bugs: 8 types, cartoon style with personality (big eyes, outlines, one
+  prop or trait each). Preview them all at /tools/gallery.html.
+  | Bug          | Personality                      | Mechanic                                  |
+  |--------------|----------------------------------|-------------------------------------------|
+  | Worker Ant   | Cheerful laborer in a hard hat   | Baseline; the weakest single bug          |
+  | Termite      | Pale, tiny, all teeth            | Comes in swarms                           |
+  | Silverfish   | Sleek, determined speedster      | 2× speed; weak to fire                    |
+  | Fire Ant     | Hot-headed punk, flame mohawk    | Resists fire, weak to frost               |
+  | Cockroach    | Armored tough guy in shades      | Tank; resists physical, weak to fire      |
+  | Caterpillar  | Happy wiggly chain               | Regenerates; fire stops it for 3 s        |
+  | Snail        | Sleepy, slimy, purple shell      | Very slow, huge HP; slows are halved      |
+  | Brood Beetle | Crowned mother beetle            | Mini-boss; releases 4 ants on death       |
+- Waves: 8–10 of increasing difficulty. Open with ants only, then mix in
+  silverfish, then introduce the special bugs one at a time. Later bugs are
+  stronger at baseline than the ant.
 - Gold per kill + wave-clear bonus; sell towers for a partial refund. 10 lives.
 - Tap/click a grass tile, then pick a tower. Same flow for touch and mouse.
   Side panel on the right (stats + tower choices), map on the left;
@@ -41,13 +49,16 @@ Core principles:
 1. ~~Setup: grid, path, rendering, game loop~~ ✔
 2. ~~One bug walking the path (spawner + castle)~~ ✔
 3. ~~Placing towers (all three), shooting, gold, selling; side panel~~ ✔
-4. Waves, lives, win/lose
-5. All three towers and bugs, damage multipliers
+4. ~~All 8 bugs, damage multipliers, abilities~~ ✔
+5. Waves, lives, win/lose
 6. Debug panel
 7. Touch + phone layout polish
 
 ## Later (parking lot — not in v1)
-- Tower upgrades and upgrade paths
+- Tower upgrades, with two specialization paths per tower that can be
+  partly combined (Bloons TD 6 style)
+- Pillbug: curls up and rolls faster after being hit (Frostbloom counters)
+- Bugs look small at the current tile size: consider bigger art or zoom
 - More elements (poison, lightning...) and elemental combo towers
 - More maps
 - Save games (sound is out of scope for this first project)

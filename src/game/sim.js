@@ -7,7 +7,7 @@ import { pointAtDistance } from './path.js';
 
 export function step(state, dt) {
   state.time += dt;
-  spawnTestAnts(state, dt);
+  spawnTestParade(state, dt);
   moveEnemies(state, dt);
   updateTowers(state, dt);
   moveProjectiles(state, dt);
@@ -52,39 +52,49 @@ export function sellTower(state, towerId) {
 
 // ---------- Bugs ----------
 
-// TEMPORARY: a steady trickle of ants until waves exist.
-function spawnTestAnts(state, dt) {
+// TEMPORARY: a looping parade of every bug type until waves exist.
+function spawnTestParade(state, dt) {
   state.spawnTimer -= dt;
-  if (state.spawnTimer <= 0) {
-    spawnEnemy(state, 'ant');
-    state.spawnTimer += CONFIG.testSpawnInterval;
-  }
+  if (state.spawnTimer > 0) return;
+  const { groups, groupInterval } = CONFIG.testParade;
+  const [type, count] = groups[state.paradeIndex % groups.length];
+  // Members start at negative distances: they wait inside the spawner
+  // and walk out one after another, 0.6 tiles apart.
+  for (let i = 0; i < count; i++) spawnEnemy(state, type, -i * 0.6);
+  state.paradeIndex++;
+  state.spawnTimer += groupInterval;
 }
 
-export function spawnEnemy(state, type) {
+export function spawnEnemy(state, type, dist = 0) { // "= 0": default parameter
   const def = CONFIG.enemies[type];
-  const start = pointAtDistance(state.map.waypoints, 0);
+  const start = pointAtDistance(state.map.waypoints, dist);
   state.enemies.push({
     id: state.nextId++,
     type,
     hp: def.hp,
     maxHp: def.hp,
     speed: def.speed,
-    dist: 0,          // tiles walked along the path: the bug's "progress"
+    dist,             // tiles walked along the path: the bug's "progress"
     x: start.x,       // position in tile coordinates, for towers and drawing
     y: start.y,
     slowTimer: 0,     // seconds of slow left
     slowAmount: 0,    // 0.4 = 40% slower
+    regenBlock: 0,    // seconds until regeneration resumes (caterpillar)
   });
 }
 
 // Walk every bug forward. A bug that reaches the castle costs one life.
 function moveEnemies(state, dt) {
   for (const e of state.enemies) {
+    const def = CONFIG.enemies[e.type];
     let speed = e.speed;
     if (e.slowTimer > 0) {
-      speed *= 1 - e.slowAmount;
+      speed *= 1 - e.slowAmount * (1 - (def.slowResist ?? 0)); // snail slime
       e.slowTimer -= dt;
+    }
+    if (def.regen) {
+      if (e.regenBlock > 0) e.regenBlock -= dt;
+      else e.hp = Math.min(e.maxHp, e.hp + def.regen * dt);
     }
     e.dist += speed * dt;
     const p = pointAtDistance(state.map.waypoints, e.dist);
@@ -100,11 +110,19 @@ function moveEnemies(state, dt) {
 // All damage goes through here, so element multipliers apply everywhere.
 function damageEnemy(state, e, amount, element) {
   if (e.dead) return;
-  e.hp -= amount * CONFIG.damageMultipliers[e.type][element];
+  const def = CONFIG.enemies[e.type];
+  e.hp -= amount * def.mult[element];
+  if (element === 'fire' && def.fireStopsRegen) e.regenBlock = def.fireStopsRegen;
   if (e.hp <= 0) {
     e.dead = true;
-    state.gold += CONFIG.enemies[e.type].reward;
+    state.gold += def.reward;
     state.kills++;
+    // Brood beetle: release its passengers just behind where it fell.
+    if (def.onDeath) {
+      for (let i = 0; i < def.onDeath.count; i++) {
+        spawnEnemy(state, def.onDeath.type, e.dist - i * 0.35);
+      }
+    }
   }
 }
 

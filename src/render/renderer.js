@@ -3,6 +3,7 @@
 
 import { pointAtDistance } from '../game/path.js'; // pure helper, safe to share
 import { CONFIG } from '../game/config.js';
+import { drawBug, BUG_SIZE } from './bugs.js';
 
 export function createRenderer(canvas) {
   const ctx = canvas.getContext('2d');
@@ -32,7 +33,8 @@ export function createRenderer(canvas) {
     drawCastle(wps[wps.length - 1]);
     if (view.selected) drawSelection(state, view.selected);
     for (const t of state.towers) drawTower(state, t);
-    for (const e of state.enemies) drawAnt(state, e);
+    // Draw the bugs furthest behind first, so leaders are on top.
+    for (const e of [...state.enemies].sort((a, b) => a.dist - b.dist)) drawEnemy(state, e);
     for (const t of state.towers) if (t.type === 'sunflower') drawBeam(state, t);
     for (const p of state.projectiles) drawProjectile(p);
     for (const e of state.enemies) drawHealthBar(e);
@@ -170,7 +172,7 @@ export function createRenderer(canvas) {
   function drawHealthBar(e) {
     if (e.hp >= e.maxHp) return;
     const w = tile * 0.5, h = Math.max(3, tile * 0.07);
-    const x = px(e.x) - w / 2, y = px(e.y) - tile * 0.38;
+    const x = px(e.x) - w / 2, y = px(e.y) - tile * 0.32 * BUG_SIZE[e.type] - h;
     ctx.fillStyle = 'rgba(0,0,0,0.5)';
     ctx.fillRect(x, y, w, h);
     ctx.fillStyle = e.hp / e.maxHp > 0.4 ? '#7ee05a' : '#ff6b4a';
@@ -224,47 +226,22 @@ export function createRenderer(canvas) {
     ctx.fill();
   }
 
-  // An ant seen from above, facing its walking direction, legs wiggling.
-  function drawAnt(state, e) {
+  // Any bug: place and rotate it to face its walking direction, then draw it.
+  function drawEnemy(state, e) {
     const s = tile;
     // Heading from a point slightly behind to slightly ahead: this makes the
     // ant turn smoothly through corners instead of snapping 90 degrees.
     const a = pointAtDistance(state.map.waypoints, e.dist - 0.25);
     const b = pointAtDistance(state.map.waypoints, e.dist + 0.25);
     const angle = Math.atan2(b.y - a.y, b.x - a.x);
-    const wiggle = Math.sin(state.time * 18 + e.id) * 0.35; // per-ant phase
+    const size = BUG_SIZE[e.type];
 
     ctx.save();                                // save transform, restore later
     ctx.translate(px(e.x), px(e.y));
+    ctx.fillStyle = 'rgba(0,0,0,0.2)';         // shadow, not rotated
+    ellipse(0, s * 0.08 * size, s * 0.26 * size, s * 0.1 * size);
     ctx.rotate(angle);                         // now +x is "forward"
-    ctx.fillStyle = 'rgba(0,0,0,0.2)';
-    ellipse(0, s * 0.06, s * 0.3, s * 0.12);
-    // Legs: three pairs, alternating swing like a real tripod gait.
-    ctx.strokeStyle = '#2a1a12';
-    ctx.lineWidth = Math.max(1, s * 0.03);
-    for (const [lx, phase] of [[0.08, 1], [0, -1], [-0.08, 1]]) {
-      for (const side of [-1, 1]) {
-        const swing = wiggle * phase * side;
-        ctx.beginPath();
-        ctx.moveTo(lx * s, 0);
-        ctx.lineTo((lx + 0.06 + swing * 0.1) * s, side * 0.17 * s);
-        ctx.stroke();
-      }
-    }
-    // Body: abdomen, thorax, head. Chilled ants turn frosty blue.
-    ctx.fillStyle = e.slowTimer > 0 ? '#4f7fa8' : '#3a2418';
-    ellipse(-s * 0.15, 0, s * 0.13, s * 0.095);
-    ellipse(0, 0, s * 0.07, s * 0.05);
-    ellipse(s * 0.12, 0, s * 0.065, s * 0.06);
-    ctx.fillStyle = 'rgba(255,255,255,0.25)';  // little shine on the abdomen
-    ellipse(-s * 0.18, -s * 0.03, s * 0.05, s * 0.03);
-    // Antennae.
-    ctx.beginPath();
-    ctx.moveTo(s * 0.16, -s * 0.02);
-    ctx.lineTo(s * 0.26, -s * 0.09);
-    ctx.moveTo(s * 0.16, s * 0.02);
-    ctx.lineTo(s * 0.26, s * 0.09);
-    ctx.stroke();
+    drawBug(ctx, e, tile, state.time);         // the art lives in bugs.js
     ctx.restore();
   }
 

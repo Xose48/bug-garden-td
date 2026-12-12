@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Bug gallery</title>
+  <style>
+    body { margin: 0; background: #74bb62; font-family: system-ui, sans-serif; }
+    canvas { display: block; }
+  </style>
+</head>
+<body>
+  <!-- Art preview: every bug, big and animated. Open /tools/gallery.html -->
+  <canvas id="c"></canvas>
+  <script type="module">
+    import { drawBug } from '../src/render/bugs.js';
+    import { CONFIG } from '../src/game/config.js';
+
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const types = Object.keys(CONFIG.enemies);
+    const tile = 150, cols = 4;
+    canvas.width = cols * tile * 1.3;
+    canvas.height = Math.ceil(types.length / cols) * tile * 1.3;
+
+    function frame(now) {
+      const time = now / 1000;
+      ctx.fillStyle = '#74bb62';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      types.forEach((type, i) => {
+        const x = (i % cols + 0.5) * tile * 1.3, y = (Math.floor(i / cols) + 0.45) * tile * 1.3;
+        ctx.save();
+        ctx.translate(x, y);
+        // Fake enemy object with just what the art needs.
+        drawBug(ctx, { type, id: i, hp: 1, maxHp: 2, slowTimer: 0, regenBlock: 0 }, tile, time);
+        ctx.restore();
+        ctx.fillStyle = '#123';
+        ctx.font = 'bold 16px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillText(CONFIG.enemies[type].name, x, y + tile * 0.5);
+      });
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>

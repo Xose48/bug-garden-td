@@ -9,16 +9,46 @@ export const CONFIG = {
   startLives: 10,
   sellRefund: 0.7, // selling a tower gives back 70% of its cost
 
-  // Bug stats. speed is in tiles per second; the ant is the "normal" speed.
-  // reward = gold for a kill.
+  // Bug stats. speed is in tiles per second; the ant (1.5) is "normal" speed.
+  // reward = gold for a kill. mult = damage taken per element:
+  // above 1 = weak to it, below 1 = resists it. Never 0: no immunities.
   enemies: {
-    ant: { hp: 10, speed: 1.5, reward: 5 },
-  },
-
-  // Damage multiplier per bug type and element. Never 0: no immunities.
-  // Cockroach and silverfish will add their strengths and weaknesses here.
-  damageMultipliers: {
-    ant: { physical: 1, frost: 1, fire: 1 },
+    ant: {
+      name: 'Worker Ant', hp: 10, speed: 1.5, reward: 5,
+      mult: { physical: 1, frost: 1, fire: 1 },
+    },
+    termite: { // comes in swarms: weaker than an ant alone, never alone
+      name: 'Termite', hp: 4, speed: 1.65, reward: 1,
+      mult: { physical: 1, frost: 1, fire: 1 },
+    },
+    silverfish: { // fast and fragile
+      name: 'Silverfish', hp: 9, speed: 3.0, reward: 5,
+      mult: { physical: 1, frost: 1, fire: 1.5 },
+    },
+    fireAnt: { // laughs at sunbeams
+      name: 'Fire Ant', hp: 18, speed: 1.65, reward: 7,
+      mult: { physical: 1, frost: 1.5, fire: 0.5 },
+    },
+    cockroach: { // armored tank
+      name: 'Cockroach', hp: 45, speed: 1.05, reward: 15,
+      mult: { physical: 0.5, frost: 1, fire: 1.25 },
+    },
+    caterpillar: { // regenerates; fire stops it
+      name: 'Caterpillar', hp: 30, speed: 1.2, reward: 10,
+      mult: { physical: 1, frost: 1, fire: 1 },
+      regen: 3,            // HP per second
+      fireStopsRegen: 3,   // seconds without regen after a fire hit
+    },
+    snail: { // slow, huge HP, slime halves slows
+      name: 'Snail', hp: 90, speed: 0.6, reward: 20,
+      mult: { physical: 1.25, frost: 1, fire: 0.6 },
+      slowResist: 0.5,     // slow effects are 50% weaker
+    },
+    broodBeetle: { // mini-boss, releases ants on death
+      name: 'Brood Beetle', hp: 60, speed: 0.9, reward: 25,
+      mult: { physical: 0.75, frost: 1, fire: 1 },
+      onDeath: { type: 'ant', count: 4 },
+    },
   },
 
   // Towers. range is in tiles from the tower's center.
@@ -45,8 +75,15 @@ export const CONFIG = {
     },
   },
 
-  // TEMPORARY until waves exist (build step 4): one ant every N seconds.
-  testSpawnInterval: 5,
+  // TEMPORARY until waves exist: a parade of every bug type, one group every
+  // `groupInterval` seconds, looping. [type, how many].
+  testParade: {
+    groupInterval: 6,
+    groups: [
+      ['ant', 3], ['termite', 8], ['silverfish', 3], ['fireAnt', 2],
+      ['cockroach', 1], ['caterpillar', 1], ['snail', 1], ['broodBeetle', 1],
+    ],
+  },
 
   map: {
     cols: 20,
