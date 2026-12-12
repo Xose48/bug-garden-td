@@ -2,7 +2,7 @@
 // Rendering and UI only read it; only sim.js changes it.
 
 import { CONFIG } from './config.js';
-import { pathTiles } from './path.js';
+import { pathTiles, pathLength } from './path.js';
 import { createRng } from './rng.js';
 
 export function createGame(seed = 1) {
@@ -15,9 +15,12 @@ export function createGame(seed = 1) {
       rows: CONFIG.map.rows,
       waypoints: CONFIG.map.waypoints,
       pathTiles: pathTiles(CONFIG.map.waypoints),
+      length: pathLength(CONFIG.map.waypoints),
     },
     towers: [],
     enemies: [],
+    nextId: 1,               // unique id for each spawned thing
+    spawnTimer: 0,           // seconds until the next test ant (0 = right away)
     rng: createRng(seed),
   };
 }

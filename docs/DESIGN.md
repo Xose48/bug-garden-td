@@ -13,7 +13,9 @@ Core principles:
 - **Flavor.** Each tower and bug should feel distinct in look and behavior.
 
 ## Version 1 scope (current)
-- One map, one winding path on a grid. Build only on grass.
+- One map (20×12), one winding path on a grid. Build only on grass.
+  Bugs come out of a purple spawner (top left) and walk to your castle
+  (bottom right). The path takes an ant at least 30 s to cross.
 - Towers:
   | Tower     | Element  | Role                                     |
   |-----------|----------|------------------------------------------|
@@ -33,7 +35,7 @@ Core principles:
 
 ## Build order (v1)
 1. ~~Setup: grid, path, rendering, game loop~~ ✔
-2. One bug walking the path
+2. ~~One bug walking the path (spawner + castle)~~ ✔
 3. Placing towers, shooting, gold
 4. Waves, lives, win/lose
 5. All three towers and bugs, damage multipliers

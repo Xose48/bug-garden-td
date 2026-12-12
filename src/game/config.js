@@ -8,21 +8,23 @@ export const CONFIG = {
   startGold: 100,
   startLives: 10,
 
-  // Bug movement speed in tiles per second. Ant = the "normal" speed.
+  // Bug stats. speed is in tiles per second; the ant is the "normal" speed.
   enemies: {
-    ant: { speed: 1.5 },
+    ant: { hp: 10, speed: 1.5 },
   },
+
+  // TEMPORARY until waves exist (build step 4): one ant every N seconds.
+  testSpawnInterval: 5,
 
   map: {
     cols: 20,
     rows: 12,
     // The path as corner points in tile coordinates [col, row].
-    // Bugs walk from the first point to the last, in straight segments.
-    // It starts and ends just outside the grid so bugs walk in and out.
-    // Length: 58 tiles, so about 39 s for an ant.
+    // Bugs walk from the first point (spawner) to the last (your castle).
+    // Length: 56 tiles, so about 37 s for an ant.
     waypoints: [
-      [-1, 1], [3, 1], [3, 9], [6, 9], [6, 4], [9, 4], [9, 10],
-      [13, 10], [13, 1], [17, 1], [17, 10], [20, 10],
+      [0, 1], [3, 1], [3, 9], [6, 9], [6, 4], [9, 4], [9, 10],
+      [13, 10], [13, 1], [17, 1], [17, 10], [19, 10],
     ],
   },
 };

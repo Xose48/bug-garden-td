@@ -20,6 +20,24 @@ export function pathTiles(waypoints) {
   return tiles;
 }
 
+// The point reached after walking `dist` tiles along the path.
+// Returns an object literal { x, y } (like an anonymous class instance).
+export function pointAtDistance(waypoints, dist) {
+  let left = Math.max(0, dist);
+  for (let i = 0; i < waypoints.length - 1; i++) {
+    const [c1, r1] = waypoints[i];
+    const [c2, r2] = waypoints[i + 1];
+    const segLen = Math.abs(c2 - c1) + Math.abs(r2 - r1);
+    if (left <= segLen) {
+      const t = left / segLen; // 0..1 along this segment
+      return { x: c1 + (c2 - c1) * t, y: r1 + (r2 - r1) * t };
+    }
+    left -= segLen;
+  }
+  const [cx, cy] = waypoints[waypoints.length - 1]; // past the end: clamp
+  return { x: cx, y: cy };
+}
+
 // Total path length in tiles (segments are horizontal or vertical).
 export function pathLength(waypoints) {
   let total = 0;

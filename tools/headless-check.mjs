@@ -17,5 +17,5 @@ console.log(`Path: ${state.map.pathTiles.size} tiles, length ${length}`);
 console.log(`An ant crosses it in ${crossSeconds.toFixed(1)}s`);
 if (state.map.pathTiles.size !== length + 1) console.log('WARNING: path crosses itself');
 if (crossSeconds < 30) console.log('WARNING: path is shorter than the 30 s target');
-console.log(`Gold ${state.gold}, lives ${state.lives}`);
+console.log(`Gold ${state.gold}, lives ${state.lives}, bugs on the path ${state.enemies.length}`);
 console.log('OK');
