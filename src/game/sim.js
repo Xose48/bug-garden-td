@@ -100,6 +100,7 @@ export function placeProblem(state, type, col, row) {
   if (!inside) return 'Outside the map';
   if (CONFIG.map.castleTiles.some(([c, r]) => c === col && r === row)) return 'The castle stands here';
   if ((col === map.spawn.c && row === map.spawn.r) || (col === map.goal.c && row === map.goal.r)) return 'Keep this tile free';
+  if (map.rocks.has(key(col, row))) return 'A rock is here';
   if (towerAt(state, col, row)) return 'Already planted';
   const onDirt = map.dirt.has(key(col, row));
   if (CONFIG.towers[type]?.dirtOnly && !onDirt) return 'Walls go on the dirt path';

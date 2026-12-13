@@ -157,22 +157,23 @@ export const CONFIG = {
 
   map: {
     // The ground, drawn as text: '#' dirt corridor (bugs walk here, and you
-    // can block it), '.' grass, 'S' spawner, 'G' castle gate.
+    // can block it), '.' grass, 'S' spawner, 'G' castle gate,
+    // 'o' rock (fixed part of the path's shape: no walking, no planting).
     // Bugs take the shortest route across the dirt, cutting corners.
     // Spots designed to be "cut" with ~3 blockers for a longer detour:
     //  - the big corner room top-right (block cols 11-13 on row 3),
     //  - the bend on the left (block cols 3-5 on row 6).
     layout: [
-      'S###############..',
+      'S##############o..',
       '################..',
       '...........#####..',
       '...........#####..',
       '################..',
-      '################..',
+      'o###############..',
       '######............',
-      '############......',
+      '######o#####......',
       '################..',
-      '#################G',
+      '#########o#######G',
     ],
     // The castle stands on the gate tile and the grass above it:
     // no planting on these tiles.

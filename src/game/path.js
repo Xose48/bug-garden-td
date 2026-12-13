@@ -16,19 +16,22 @@ const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -
 export const key = (c, r) => `${c},${r}`; // tiles in Sets are stored as "c,r" strings
 
 // Turns the ASCII map from config into data.
-// '#' dirt, 'S' spawner (dirt), 'G' goal = castle gate (dirt), anything else grass.
+// '#' dirt, 'S' spawner (dirt), 'G' goal = castle gate (dirt),
+// 'o' rock (part of the path's shape: not walkable, can't plant on it),
+// anything else grass.
 export function parseMap(lines) {
   const rows = lines.length, cols = lines[0].length;
-  const dirt = new Set();
+  const dirt = new Set(), rocks = new Set();
   let spawn = null, goal = null;
   lines.forEach((line, r) => {
     [...line].forEach((ch, c) => { // [...str] splits a string into characters
       if (ch === '#' || ch === 'S' || ch === 'G') dirt.add(key(c, r));
+      if (ch === 'o') rocks.add(key(c, r));
       if (ch === 'S') spawn = { c, r };
       if (ch === 'G') goal = { c, r };
     });
   });
-  return { cols, rows, dirt, spawn, goal };
+  return { cols, rows, dirt, rocks, spawn, goal };
 }
 
 // Distance (in tiles) from every walkable tile to the goal.

@@ -51,10 +51,6 @@ as today.
 | Tier 3 | **Focus**: higher max heat, and heat is kept for 1 s when switching targets | **Embers**: burned bugs keep burning for 2 s after the beam leaves | **Flare**: on reaching full heat, releases a fire burst hitting every bug in range |
 | Tier 4 | **Sunpiercer**: at full heat the beam melts armor; the target takes +50% from everything | **Chain Flame**: the beam jumps from its target to a second bug at half power | **Supernova**: bigger, more frequent bursts that also leave the ground burning briefly |
 
-## 🐝 Honeybee Hive
-
-See [HIVE.md](HIVE.md): same structure, with three paths (active, passive,
-and a support path).
 
 ## Decided
 

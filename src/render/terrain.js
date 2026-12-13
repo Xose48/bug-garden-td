@@ -12,7 +12,9 @@ import { createRng } from '../game/rng.js';
 const EDGE = '#9a7048', DIRT = '#c99a62';
 
 export function buildTerrain(map, tile, dpr) {
-  const { cols, rows, dirt } = map;
+  const { cols, rows, rocks } = map;
+  // Rocks sit on dirt, so for drawing the ground they count as dirt too.
+  const dirt = new Set([...map.dirt, ...rocks]);
   const w = cols * tile, h = rows * tile;
   const canvas = document.createElement('canvas'); // never added to the page
   canvas.width = w * dpr;
@@ -38,6 +40,7 @@ export function buildTerrain(map, tile, dpr) {
   drawGrass();
   drawDirt();
   drawEdgeTufts();
+  for (const k of rocks) drawRock(...k.split(',').map(Number)); // "...": pass [c, r] as two arguments
   return canvas;
 
   // ---------- Grass ----------
@@ -139,6 +142,14 @@ export function buildTerrain(map, tile, dpr) {
       const [c, r] = dirtTiles[Math.floor(rand() * dirtTiles.length)];
       return { x: (c + rand()) * tile, y: (r + rand()) * tile };
     };
+    // Some whole tiles a shade darker (damper, more trodden earth): breaks
+    // the dirt into a gentle patchwork that still reads as tiles.
+    for (const [c, r] of dirtTiles) {
+      if (rand() < 0.35) {
+        lc.fillStyle = `rgba(95,60,30,${between(0.1, 0.2)})`;
+        lc.fillRect(c * tile, r * tile, tile, tile);
+      }
+    }
     // Light and dark blotches.
     for (let i = 0; i < dirtTiles.length * 1.5; i++) {
       const { x, y } = inDirtTile(), rad = tile * between(0.15, 0.5);
@@ -199,6 +210,43 @@ export function buildTerrain(map, tile, dpr) {
         }
       }
     }
+  }
+
+  // A chunky boulder filling most of its tile: shadow, a few shaded lumps,
+  // highlights, an outline and a bit of moss.
+  function drawRock(c, r) {
+    const cx = (c + 0.5) * tile, cy = (r + 0.5) * tile, s = tile;
+    ctx.fillStyle = 'rgba(40,25,10,0.35)';                      // shadow down-right
+    ctx.beginPath(); ctx.ellipse(cx + s * 0.06, cy + s * 0.2, s * 0.44, s * 0.24, 0, 0, Math.PI * 2); ctx.fill();
+    // Main body: a radial gradient lit from the top-left.
+    const g = ctx.createRadialGradient(cx - s * 0.15, cy - s * 0.18, s * 0.05, cx, cy, s * 0.5);
+    g.addColorStop(0, '#b9b4aa');
+    g.addColorStop(0.6, '#8d877d');
+    g.addColorStop(1, '#5f5a52');
+    ctx.fillStyle = g;
+    ctx.strokeStyle = '#3e3a34';
+    ctx.lineWidth = Math.max(1, s * 0.03);
+    ctx.beginPath();
+    // An irregular outline: points around a circle at random distances.
+    const n = 9;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2, rad = s * between(0.34, 0.44);
+      const x = cx + Math.cos(a) * rad, y = cy + Math.sin(a) * rad * 0.85;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // A crack and a smaller lump for shape.
+    ctx.strokeStyle = 'rgba(50,45,40,0.6)';
+    ctx.beginPath();
+    ctx.moveTo(cx - s * 0.05, cy - s * 0.25); ctx.lineTo(cx + s * 0.02, cy - s * 0.05); ctx.lineTo(cx - s * 0.06, cy + s * 0.12);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.25)';                    // highlight
+    ctx.beginPath(); ctx.ellipse(cx - s * 0.14, cy - s * 0.18, s * 0.12, s * 0.06, -0.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(80,130,55,0.75)';                      // moss at the base
+    dot(cx - s * 0.25, cy + s * 0.22, s * 0.06);
+    dot(cx - s * 0.17, cy + s * 0.27, s * 0.05);
   }
 
   function dot(x, y, r, c = ctx) {

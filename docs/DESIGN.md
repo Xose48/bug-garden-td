@@ -82,21 +82,14 @@ Core principles:
 7. Touch + phone layout polish
 
 ## Later (parking lot — not in v1)
-- Tower upgrades, with two specialization paths per tower that can be
-  partly combined (Bloons TD 6 style)
-- 4th tower: Honeybee Hive, the money plant (chosen over Golden Acorn Tree
-  and Coin Lily). A flowering plant with a hive that makes honey gold.
-  Its two upgrade paths: one active (you interact with it to collect the
-  money) and one passive (pays out by itself).
-  Balance: building Hives must out-earn not building them (a real
-  investment), but never runaway money like fully invested Bloons TD6 banks.
+- Tower upgrades: three paths per tower, Bloons style (see docs/UPGRADES.md)
 - GemCraft inspiration: lots of levels with real variety, many different
   ways to play them, and difficulty modifiers you can stack.
-- Difficulties per map (Bloons style): easy lets you spam Hives; the
-  hardest may need a win with no Hives at all. Details in docs/HIVE.md.
-- Economy: normal income (kill gold, wave bonuses) should itself grow in an
-  interesting way over a game, so progression works even with just one Hive
-  (likely all you can afford on a really hard level).
+- Difficulties per map (Bloons style)
+- Economy: normal income (kill gold, wave bonuses) should grow in an
+  interesting way over a game.
+- (Scrapped: a 4th "money" tower, the Honeybee Hive. Dropped to keep the
+  project small; its draft is in the Git history.)
 - Pillbug: curls up and rolls faster after being hit (Frostbloom counters)
 - Bugs look small at the current tile size: consider bigger art or zoom
 - More elements (poison, lightning...) and elemental combo towers

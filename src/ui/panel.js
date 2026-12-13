@@ -7,7 +7,7 @@ import { key } from '../game/path.js';
 
 const ICONS = { thornbush: '🌿', frostbloom: '❄️', sunflower: '🌻', wall: '🧱' };
 // Tiles that can never be planted on, so tapping them selects nothing.
-const NEVER = ['Outside the map', 'The castle stands here', 'Keep this tile free'];
+const NEVER = ['Outside the map', 'The castle stands here', 'Keep this tile free', 'A rock is here'];
 const PRIORITY_LABELS = { first: 'First', last: 'Last', strong: 'Strong', weak: 'Weak' };
 
 export function createPanel({ canvas, panel, renderer, getState }) {
