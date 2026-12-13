@@ -7,7 +7,7 @@ import { drawBug, BUG_SIZE } from '../render/bugs.js';
 
 const SHOW_WAVES = 4;   // how many waves ahead
 const MAX_KINDS = 3;    // bug kinds shown per wave
-const ICON_PX = 34;
+const ICON_PX = 34;     // drawn at this size, shown smaller (sharp on any screen)
 
 // Each bug type drawn once onto a small canvas, turned into an image URL
 // ("data:" URL = the picture itself encoded as text) and reused.
@@ -47,9 +47,10 @@ export function upcomingHtml(started) {
       <span class="bug" title="${CONFIG.enemies[type].name} ×${n}">
         <img src="${iconFor(type)}" alt=""><small>${n}</small>
       </span>`).join('');
-    const label = i === started ? 'Next' : `Wave ${i + 1}`;
+    // Compact labels: "Next 3" for the coming wave, then just "4", "5"...
+    const label = i === started ? `Next ${i + 1}` : `${i + 1}`;
     items.push(`<div class="wave-card ${i === started ? 'next' : ''}">
-      <span class="wave-label">${label}${i === started ? ` · ${i + 1}` : ''}</span>${bugs}</div>`);
+      <span class="wave-label">${label}</span>${bugs}</div>`);
   }
   return items.length ? items.join('') : '<div class="wave-card next"><span class="wave-label">Last wave!</span></div>';
 }

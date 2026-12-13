@@ -15,11 +15,14 @@ const canvas = document.getElementById('game');
 let state = createGame();
 const getState = () => state; // a getter, so restart can swap in a new state
 const renderer = createRenderer(canvas);
-// The upcoming-waves strip is as wide as the map, so it lines up with it.
+// The upcoming-waves strip sits over the map's bottom-left corner. The map
+// is centered in its area, so after each resize we read where the canvas
+// ended up (offsetLeft/Top) and pin the strip there.
 const upcoming = document.getElementById('upcoming');
 function fit() {
   renderer.resize(state);
-  upcoming.style.width = canvas.style.width;
+  upcoming.style.left = `${canvas.offsetLeft}px`;
+  upcoming.style.top = `${canvas.offsetTop + canvas.offsetHeight}px`; // CSS lifts it up by its own height
 }
 fit();
 window.addEventListener('resize', fit); // runs fit() whenever the window changes size

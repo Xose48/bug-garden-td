@@ -23,9 +23,7 @@ export function createRenderer(canvas) {
     const { cols, rows } = state.map;
     currentMap = state.map; // remembered for tileAt()
     const box = canvas.parentElement.getBoundingClientRect();
-    // Leave room for whatever sits under the map (the upcoming-waves strip).
-    const below = canvas.nextElementSibling ? canvas.nextElementSibling.offsetHeight + 12 : 0;
-    tile = Math.floor(Math.min(box.width / cols, (box.height - below) / rows));
+    tile = Math.floor(Math.min(box.width / cols, box.height / rows));
     const dpr = window.devicePixelRatio || 1;
     canvas.style.width = `${tile * cols}px`;
     canvas.style.height = `${tile * rows}px`;

@@ -68,7 +68,8 @@ Core principles:
   - Victory / defeat screen with "Play again" and a star rating by lives
     left: 3 stars from 28, 2 from 15, 1 for any other win, 0 for a loss.
   - Speed button next to the wave button: 1× / 2×.
-  - Upcoming waves strip under the map: the next 4 waves, each with icons
+  - Upcoming waves strip in the map's bottom-left corner (see-through
+    gradient, taps pass through): the next 4 waves, each with icons
     of up to 3 bug kinds (toughest first) and counts. Changes per wave.
   - Balance check: `npm run check` runs rule checks and bot playtests
     (tools/bots.mjs: bots pick the best spots and follow build/upgrade
