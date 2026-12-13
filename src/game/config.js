@@ -127,7 +127,7 @@ export const CONFIG = {
           A: { name: 'Focus', cost: 45, blurb: '+40% max heat, heats twice as fast', mul: { dpsMax: 1.4, rampTime: 0.5 } },
           B: { name: 'Embers', cost: 65, blurb: 'Burned bugs keep burning 2 s', set: { embers: { time: 2, dps: 5 } } },
           // Counts beaming time on any bug (switching targets doesn't reset it).
-          C: { name: 'Solar Flare', cost: 80, blurb: 'Every 2.5 s of beaming, blasts every bug in range', set: { flare: { every: 2.5, damage: 12 } } },
+          C: { name: 'Solar Flare', cost: 80, blurb: 'After 2.5 s of non-stop beaming, blasts every bug in range', set: { flare: { every: 2.5, damage: 12 } } },
         },
       },
     },

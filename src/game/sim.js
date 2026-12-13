@@ -502,7 +502,10 @@ function updateBeam(state, t, s, dt) {
     t.beamTime = 0; // new target: start cold again
     if (target) state.events.push({ kind: 'beamStart', tower: t.type });
   }
-  if (!target) return;
+  if (!target) {
+    t.flareCharge = 0; // nothing in range: Solar Flare loses its charge
+    return;
+  }
   t.beamTime += dt;
   const heat = Math.min(1, t.beamTime / s.rampTime); // 0..1
   const dps = s.dpsStart + (s.dpsMax - s.dpsStart) * heat;
@@ -512,8 +515,8 @@ function updateBeam(state, t, s, dt) {
     target.burnDps = s.embers.dps;
   }
   if (s.flare) {
-    // Solar Flare: every `every` seconds of beaming (on any bug: switching
-    // targets doesn't reset it), blast every bug in range.
+    // Solar Flare: every `every` seconds of non-stop beaming, blast every bug
+    // in range. Switching targets keeps the charge; an empty range resets it.
     t.flareCharge += dt;
     if (t.flareCharge >= s.flare.every) {
       t.flareCharge = 0;
