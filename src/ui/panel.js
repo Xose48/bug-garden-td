@@ -2,13 +2,37 @@
 // to plant or sell. Pointer events cover mouse, touch and pen with one API.
 
 import { CONFIG } from '../game/config.js';
-import { placeProblem, placeTower, sellTower, sellValue, towerAt, setPriority, upgradeOptions, buyUpgrade } from '../game/sim.js';
+import { placeProblem, placeTower, sellTower, sellValue, towerAt, setPriority, upgradeOptions, buyUpgrade, towerStats } from '../game/sim.js';
 import { key } from '../game/path.js';
 
 const ICONS = { thornbush: '🌿', frostbloom: '❄️', sunflower: '🌻', wall: '🧱' };
 // Tiles that can never be planted on, so tapping them selects nothing.
 const NEVER = ['Outside the map', 'The castle stands here', 'Keep this tile free', 'A rock is here'];
 const PRIORITY_LABELS = { first: 'First', last: 'Last', strong: 'Strong', weak: 'Weak' };
+
+// A tower's current stats (upgrades included) as label/value pairs for the
+// panel. Numbers are rounded for display: +x.toFixed(1) turns 2.70 into 2.7.
+function statRows(s) {
+  const n = (x) => +x.toFixed(1);
+  const rows = [['Range', `${n(s.range)} tiles`]];
+  if (s.attack === 'beam') {
+    rows.unshift(['Damage', `${n(s.dpsStart)} → ${n(s.dpsMax)} /s`]);
+    rows.push(['Heat-up', `${n(s.rampTime)} s`]);
+    if (s.embers) rows.push(['Burn', `${s.embers.dps}/s for ${s.embers.time} s`]);
+    if (s.flare) rows.push(['Flare', `${s.flare.damage} every ${s.flare.every} s`]);
+  } else {
+    rows.unshift(['Damage', s.chargeTime ? `${n(s.damage)} (×${1 + s.chargeBonus} charged)` : `${n(s.damage)}`]);
+    rows.push(['Fire rate', `${s.fireRate} /s`]);
+    if (s.extraTargets) rows.push(['Targets', `${1 + s.extraTargets} per shot`]);
+    if (s.ignoreResist) rows.push(['Armor', 'ignored']);
+    if (s.slow) rows.push(['Slow', `${Math.round(s.slow * 100)}% for ${s.slowDuration} s`]);
+    if (s.burstRadius) rows.push(['Burst', `${s.burstRadius} tiles`]);
+    if (s.brittle) rows.push(['Brittle', `+${Math.round(s.brittle * 100)}% damage taken`]);
+    if (s.aura) rows.push(['Aura', `${Math.round(s.aura * 100)}% slow in range`]);
+    if (s.caltrops) rows.push(['Caltrops', `${s.caltrops.dps}/s, last ${s.caltrops.life} s`]);
+  }
+  return rows;
+}
 
 export function createPanel({ canvas, panel, renderer, getState }) {
   // Shared with the renderer: selected tile, and which tower button is
@@ -73,6 +97,9 @@ export function createPanel({ canvas, panel, renderer, getState }) {
       const targeting = def.attack ? `
         <span class="label">Target</span>
         <div class="prio-row">${priorityButtons}</div>` : ''; // walls don't target
+      // Stats as a small two-column list (walls have none).
+      const stats = def.attack ? `<dl class="stats">${statRows(towerStats(tower))
+        .map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>` : '';
       // Upgrades: tier 2 first, then the three paths (two can be bought).
       const options = upgradeOptions(state, tower);
       const upgradeButtons = options.map((o) => {
@@ -91,6 +118,7 @@ export function createPanel({ canvas, panel, renderer, getState }) {
         <span class="label">Upgrades · ${tierText}</span>${upgradeButtons}` : '';
       panel.innerHTML = `
         <span class="info">${ICONS[tower.type]} <b>${def.name}</b> — ${def.blurb}</span>
+        ${stats}
         ${targeting}
         ${upgrades}
         <button data-sell="${tower.id}">Sell for 🪙 ${sellValue(tower)}</button>`;

@@ -176,6 +176,15 @@ canvas {
 #panel .icon { font-size: 1.4rem; }
 #panel .cost { margin-left: auto; font-weight: bold; white-space: nowrap; }
 
+/* Tower stats under the description: label left, value right. */
+#panel .stats {
+  display: grid; grid-template-columns: auto 1fr; gap: 0.1rem 0.6rem;
+  margin: 0; padding: 0.4rem 0.6rem; border-radius: 8px;
+  background: rgba(0, 0, 0, 0.2); font-size: 0.8rem;
+}
+#panel .stats dt { opacity: 0.7; }
+#panel .stats dd { margin: 0; font-weight: 600; }
+
 /* End-screen stars: earned ones gold and glowing, the rest dim. */
 #overlay-stars { font-size: 3rem; letter-spacing: 0.3rem; margin: 0.3rem 0; }
 .star { color: rgba(255,255,255,0.2); }
