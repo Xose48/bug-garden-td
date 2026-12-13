@@ -122,18 +122,18 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 /* Pressed: the button sinks into its lip. */
 #start-wave:active:not(:disabled), #restart:active, #next-level:active, .level-btn:active:not(:disabled),
-#mute:active, #music:active, #reset:active, #speed:active, #levels-btn:active {
+#pause:active, #mute:active, #music:active, #reset:active, #speed:active, #levels-btn:active {
   transform: translateY(2px);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 1px 0 rgba(0, 0, 0, 0.35);
 }
 
-#speed, #mute, #music, #reset, #levels-btn, #panel button {
+#speed, #pause, #mute, #music, #reset, #levels-btn, #panel button {
   border: 1px solid rgba(217, 168, 69, 0.3);
   background: linear-gradient(180deg, var(--wood-light), var(--wood));
   color: var(--text);
   box-shadow: var(--bevel);
 }
-#speed:hover, #mute:hover, #music:hover, #reset:hover, #levels-btn:hover { background: var(--wood-light); }
+#speed:hover, #pause:hover:not(.active), #mute:hover, #music:hover, #reset:hover, #levels-btn:hover { background: var(--wood-light); }
 
 #start-wave {
   min-height: 3rem;
@@ -156,12 +156,19 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #wave-row #start-wave { flex: 1; } /* takes the remaining width */
 #speed { flex: none; width: 3.2rem; border-radius: 8px; font-family: var(--font-title); font-weight: 700; }
 
-/* Sound, Music and Restart at the bottom of the side panel; wraps when narrow. */
-#bottom-row { margin-top: auto; display: flex; flex-wrap: wrap; gap: 0.4rem; }
-#bottom-row button { flex: 1; }
-#mute, #music, #reset { padding: 0.4rem; border-radius: 6px; font-size: 0.85rem; }
-/* A switched-off Music button: dimmed and struck through. */
-#music.off { opacity: 0.5; text-decoration: line-through; }
+/* Pause, Sound, Music and Restart: icon-only buttons in a 2x2 grid at the
+   bottom of the side panel. Icons are gold lines (see src/ui/icons.js). */
+#bottom-row { margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; }
+#pause, #mute, #music, #reset {
+  display: grid; place-items: center;
+  min-height: 2.6rem; padding: 0.3rem; border-radius: 6px;
+  color: var(--gold-light);
+}
+#pause svg, #mute svg, #music svg, #reset svg { width: 1.5rem; height: 1.5rem; }
+/* Switched-off sound or music: dimmed (the icon also gets a slash). */
+#mute.off, #music.off { color: var(--muted); opacity: 0.7; }
+/* While paused the pause button turns gold (it now shows "play"). */
+#pause.active { background: linear-gradient(180deg, var(--gold-light), var(--gold)); color: var(--ink); border-color: var(--gold-dark); }
 
 /* ---------- Side panel contents (plants, upgrades) ---------- */
 #panel {
@@ -316,4 +323,17 @@ button { font: inherit; color: inherit; cursor: pointer; }
   position: absolute; right: calc(var(--tile) * -0.1); bottom: calc(var(--tile) * -0.1);
   font-family: var(--font-body);
   font-size: calc(var(--tile) * 0.31); font-weight: 800; color: #fff; text-shadow: 0 0 2px #000;
+}
+
+/* Paused: the map dims and a "Paused" sign sits in its middle. ::after is
+   an extra box CSS draws after the element's content; no HTML needed. */
+#board.paused canvas { filter: brightness(0.6) saturate(0.7); }
+#board.paused::after {
+  content: 'Paused';
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  padding: 0.4rem 1.6rem; border-radius: 6px;
+  background: var(--parchment); color: var(--ink); border: 2px solid var(--gold-dark);
+  box-shadow: 0 0 0 4px var(--wood), 0 8px 24px rgba(0, 0, 0, 0.5);
+  font-family: var(--font-title); font-size: 1.6rem; font-weight: 700;
+  pointer-events: none; /* taps still reach the map */
 }

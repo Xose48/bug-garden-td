@@ -9,6 +9,7 @@ import { createHud } from './ui/hud.js';
 import { createSound } from './audio/sound.js';
 import { loadBest } from './ui/progress.js';
 import { upcomingHtml } from './ui/upcoming.js';
+import { ICONS } from './ui/icons.js';
 
 const canvas = document.getElementById('game');
 
@@ -50,12 +51,18 @@ const hud = createHud({ getState, onRestart: restart, onNextLevel: () => startLe
 const sound = createSound();
 document.addEventListener('pointerdown', () => sound.unlock());
 const muteButton = document.getElementById('mute');
-const showMute = () => { muteButton.textContent = sound.isMuted() ? '🔇 Sound' : '🔊 Sound'; };
+const showMute = () => {
+  muteButton.innerHTML = sound.isMuted() ? ICONS.hornOff : ICONS.horn;
+  muteButton.classList.toggle('off', sound.isMuted());
+};
 muteButton.addEventListener('click', () => { sound.setMuted(!sound.isMuted()); showMute(); });
 showMute();
 // Music button: same idea; an "off" button is dimmed (class off in CSS).
 const musicButton = document.getElementById('music');
-const showMusic = () => musicButton.classList.toggle('off', !sound.isMusicOn());
+const showMusic = () => {
+  musicButton.innerHTML = sound.isMusicOn() ? ICONS.lute : ICONS.luteOff;
+  musicButton.classList.toggle('off', !sound.isMusicOn());
+};
 musicButton.addEventListener('click', () => { sound.setMusicOn(!sound.isMusicOn()); showMusic(); });
 showMusic();
 
@@ -82,6 +89,7 @@ showTitle();
 
 // A fresh game of the given level (index into CONFIG.levels).
 function startLevel(level) {
+  setPaused(false);
   state = createGame(1, level);
   ui.reset();
   fit();
@@ -89,12 +97,14 @@ function startLevel(level) {
 }
 
 function restart() {
+  setPaused(false);
   state = createGame(1, state.level);
   ui.reset();
 }
 
 // Restart button: asks first (confirm() is the browser's built-in OK/Cancel
 // box), so a stray tap can't throw a game away.
+document.getElementById('reset').innerHTML = ICONS.restart;
 document.getElementById('reset').addEventListener('click', () => {
   if (confirm('Restart the game from wave 1?')) restart();
 });
@@ -113,12 +123,32 @@ speedButton.addEventListener('click', () => {
   speedButton.textContent = `${speed}×`;
   speedButton.classList.toggle('fast', speed === 2); // highlighted while fast
 });
+// Pause: the loop keeps drawing, but no game time passes. You can still
+// look around and plant while paused. Space bar toggles it too.
+let paused = false;
+const pauseButton = document.getElementById('pause');
+const board = document.getElementById('board');
+function setPaused(on) {
+  paused = on;
+  pauseButton.innerHTML = paused ? ICONS.play : ICONS.hourglass;
+  pauseButton.title = paused ? 'Resume (Space)' : 'Pause (Space)';
+  pauseButton.classList.toggle('active', paused); // glows gold while paused
+  board.classList.toggle('paused', paused);      // dims the map, shows "Paused"
+}
+pauseButton.addEventListener('click', () => setPaused(!paused));
+document.addEventListener('keydown', (ev) => {
+  if (ev.code !== 'Space' || !titleScreen.hidden) return;
+  ev.preventDefault(); // stop the browser scrolling or re-pressing a focused button
+  setPaused(!paused);
+});
+setPaused(false);
+
 let lastTime = performance.now();
 
 function frame(now) {
   const elapsed = Math.min((now - lastTime) / 1000, 0.25); // cap after tab sleeps
   lastTime = now;
-  accumulator += elapsed * speed;
+  if (!paused) accumulator += elapsed * speed;
   while (accumulator >= CONFIG.TICK) {
     step(state, CONFIG.TICK);
     accumulator -= CONFIG.TICK;

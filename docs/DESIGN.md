@@ -119,7 +119,7 @@ Core principles:
 - Phone/tablet pass: test touch on small screens; layout polish
 - Tier 4 upgrades (ideas in docs/UPGRADES.md)
 - Put it online (static files: GitHub Pages, Netlify or similar)
-- Pause button
+- (Pause button: done, see 1.0 scope)
 - GemCraft inspiration: lots of levels with real variety, many different
   ways to play them, and difficulty modifiers you can stack.
 - Difficulties per map (Bloons style)

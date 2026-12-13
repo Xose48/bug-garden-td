@@ -29,9 +29,12 @@
     </div>
     <div id="panel"></div>
     <div id="bottom-row">
-      <button id="mute">🔊 Sound</button>
-      <button id="music">🎵 Music</button>
-      <button id="reset">↺ Restart</button>
+      <!-- Icon-only buttons (icons from src/ui/icons.js); title = tooltip,
+           aria-label = the name screen readers say. -->
+      <button id="pause" title="Pause (Space)" aria-label="Pause"></button>
+      <button id="mute" title="Sound effects" aria-label="Sound effects"></button>
+      <button id="music" title="Music" aria-label="Music"></button>
+      <button id="reset" title="Restart" aria-label="Restart"></button>
     </div>
   </aside>
   <!-- Victory / defeat screen, shown over everything -->
