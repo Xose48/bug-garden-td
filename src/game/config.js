@@ -236,26 +236,27 @@ export const CONFIG = {
     },
     {
       name: 'Hairpins',
-      tip: 'the road is too narrow to maze. Look for grass that sees the road twice, or more: a 🌻 Sunflower loves a tight pocket.',
-      // A long, narrow road folding up and down (about twice level 1's
-      // walk). Walls can't help on a one-tile road: here the lesson is
-      // WHERE to plant. Grass pockets between folds see the road twice;
-      // the one-tile pocket top-middle (col 7) is the jackpot: a Sunflower
-      // at its tip (7,1) touches 7 road tiles, the tile below it 6.
+      tip: 'look for grass that sees the road twice, or more: a 🌻 Sunflower loves a tight pocket. The wide stretches have room for 🧱 walls.',
+      // A long road folding up and down (about twice level 1's walk). The
+      // lesson is WHERE to plant: grass pockets between folds see the road
+      // twice. The pocket top-middle (col 7) is the jackpot: a Sunflower at
+      // its tip (7,1) touches 7 road tiles. Three folds are two tiles wide,
+      // room for walls to zigzag the bugs; rocks sit on the tips of the thin
+      // pockets beside them so the jackpot stays the single best spot.
       // The long road makes waves easier, so less starting gold (bots: good
       // builds win with 20-30 lives, Sunflower-heavy ones ~50).
       startGold: 110,
       layout: [
         '####..###...####..',
-        '#..#..#.#...#..#..',
-        '#..#..#.#..o#..#..',
-        '#..#.o#.##..#..#.o',
-        '#..#..#..#..#.o#..',
-        '#..#..#..#..#..#..',
-        '#o.#..#..#o.#..#..',
-        '#..#..#..#..#..#..',
-        '#..#..#..#..#..#..',
-        'S..####..####..##G',
+        '##o#..#.#...##o#..',
+        '##.#..#.#...##.#..',
+        '##.#.o#.###.##.#.o',
+        '##.#..#..##.##.#..',
+        '##.#..#..##.##.#..',
+        '##.#..#..##.##.#..',
+        '##.#..#..##.##.#..',
+        '##.#..#..##o##.#..',
+        'S#.####..#####.##G',
       ],
       castleTiles: [
         [17, 7], [17, 8], [17, 9],

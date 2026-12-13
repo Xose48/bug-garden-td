@@ -68,9 +68,9 @@ Core principles:
   - Victory / defeat screen with "Play again" and a star rating by lives
     left: 3 stars from 28, 2 from 15, 1 for any other win, 0 for a loss.
   - Speed button next to the wave button: 1× / 2×.
-  - Levels (after 1.0's first one): Level 2 "Hairpins", a long one-tile
-    road folding up and down; the lesson is where to plant (a grass pocket
-    that sees the road twice), not walls. Same waves, 110 start gold.
+  - Levels (after 1.0's first one): Level 2 "Hairpins", a long road
+    folding up and down; the lesson is where to plant (a grass pocket that
+    sees the road twice). Three folds are two tiles wide, room for walls. Same waves, 110 start gold.
     Title screen lists the levels with best stars; a level unlocks once
     the one before is won. Victory screen: Next level / Play again / Levels.
   - Upcoming waves strip in the map's bottom-left corner (see-through
