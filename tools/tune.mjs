@@ -8,7 +8,7 @@
 import { CONFIG } from '../src/game/config.js';
 import { playPlan, cuts, upgrader, noUpgrades, onlyThorns, onlySun } from './bots.mjs';
 
-const bots = { thorns: onlyThorns, sun: onlySun, mixed: noUpgrades, upgr: upgrader, 'upgr+cuts': [...cuts, ...upgrader] };
+const bots = { thorns: onlyThorns, sun: onlySun, mixed: noUpgrades, upgr: upgrader, 'upgr+cuts': [...upgrader.slice(0, 4), ...cuts, ...upgrader.slice(4)] };
 const seeds = [1, 2, 3];
 
 function score(plan) {

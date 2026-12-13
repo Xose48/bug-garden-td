@@ -70,14 +70,19 @@ export function describe(res, plan) {
 
 // ---------- Plans ----------
 
+// The one wall every player should place first: the hole in the grass strip
+// near the start. Every plan below starts with it.
+const gate = [['wall', 3, 2]];
+
 // Walls across the two easy cuts (6 walls = 30 gold).
-export const cuts = [[11, 3], [12, 3], [13, 3], [3, 6], [4, 6], [5, 6]].map(([c, r]) => ['wall', c, r]);
+export const cuts = [...gate, ...[[11, 2], [12, 2], [13, 2], [3, 6], [4, 6], [5, 6]].map(([c, r]) => ['wall', c, r])];
 
 // Build a plant, tier 2, then two paths (n = its index among built plants).
 const grow = (n, type, p1, p2) => [['build', type], ['up', n, 'tier2'], ['up', n, p1], ['up', n, p2]];
 
 // A decent player: a few plants early, then mixes upgrades and new plants.
 export const upgrader = [
+  ...gate,
   ['build', 'thornbush'], ['build', 'thornbush'], ['up', 0, 'tier2'], ['build', 'frostbloom'],
   ['up', 1, 'tier2'], ['build', 'sunflower'], ['up', 0, 'A'], ['up', 2, 'tier2'], ['up', 3, 'tier2'],
   ['up', 1, 'B'], ['up', 2, 'B'], ['up', 3, 'A'],
@@ -87,10 +92,10 @@ export const upgrader = [
 ];
 
 // Strongest found so far: Thornbushes, each taken to Twin + Barbed Thorns.
-export const thornTwinBarb = Array.from({ length: 14 }, (_, i) => grow(i, 'thornbush', 'A', 'B')).flat();
+export const thornTwinBarb = [...gate, ...Array.from({ length: 14 }, (_, i) => grow(i, 'thornbush', 'A', 'B')).flat()];
 
 // Only new plants, never upgrades (a mix, or a single type).
-const many = (types) => Array.from({ length: 24 }, (_, i) => ['build', types[i % types.length]]);
+const many = (types) => [...gate, ...Array.from({ length: 24 }, (_, i) => ['build', types[i % types.length]])];
 export const noUpgrades = many(['thornbush', 'thornbush', 'frostbloom', 'sunflower']);
 export const onlyThorns = many(['thornbush']);
 export const onlySun = many(['sunflower']);

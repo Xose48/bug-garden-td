@@ -198,14 +198,17 @@ export const CONFIG = {
     // can block it), '.' grass, 'S' spawner, 'G' castle gate,
     // 'o' rock (fixed part of the path's shape: no walking, no planting).
     // Bugs take the shortest route across the dirt, cutting corners.
-    // Spots designed to be "cut" with ~3 blockers for a longer detour:
-    //  - the big corner room top-right (block cols 11-13 on row 3),
+    // Spots designed to be "cut" for a longer detour:
+    //  - the hole in the thin grass strip near the start (col 3, row 2):
+    //    open, bugs take it as a shortcut; ONE wall there doubles the walk
+    //    (teaches walls on the first level),
+    //  - the big corner room top-right (block cols 11-13 on row 2),
     //  - the bend on the left (block cols 3-5 on row 6).
     layout: [
       'S##############o..',
       '################..',
-      '...........#####..',
-      '...........#####..',
+      '...#.......#####..',
+      '################..',
       '################..',
       'o###############..',
       '######............',
