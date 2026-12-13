@@ -77,10 +77,11 @@ export const CONFIG = {
       blurb: 'Fast, light thorns',
       upgrades: {
         tier2: { name: 'Sharper Thorns', cost: 25, blurb: '+1 damage, a bit more range', add: { damage: 1, range: 0.2 } },
+        // Path prices follow measured strength: the weakest is the cheap first step.
         paths: {
-          A: { name: 'Twin Thorns', cost: 50, blurb: 'Each shot also hits a 2nd bug', set: { extraTargets: 1 } },
+          A: { name: 'Twin Thorns', cost: 60, blurb: 'Each shot also hits a 2nd bug', set: { extraTargets: 1 } },
           B: { name: 'Barbed Thorns', cost: 50, blurb: '+1 damage, ignores armor', add: { damage: 1 }, set: { ignoreResist: true } },
-          C: { name: 'Caltrops', cost: 50, blurb: 'Drops thorn patches on the path',
+          C: { name: 'Caltrops', cost: 40, blurb: 'Drops thorn patches on the path',
             // every `every` s a patch lands on a dirt tile in range; it hurts
             // bugs on it (dps) and stops their regeneration, for `life` s.
             set: { caltrops: { every: 2.5, life: 7, dps: 6, max: 3 } } },
@@ -101,10 +102,11 @@ export const CONFIG = {
       blurb: 'Slows bugs; charges up while idle',
       upgrades: {
         tier2: { name: 'Colder Bloom', cost: 30, blurb: 'Stronger slow, a bit more range', add: { slow: 0.08, range: 0.2 } },
+        // Path prices follow measured strength: the weakest is the cheap first step.
         paths: {
-          A: { name: 'Frost Burst', cost: 55, blurb: 'Shards also slow bugs nearby', set: { burstRadius: 0.9 } },
-          B: { name: 'Brittle', cost: 55, blurb: 'Its bugs take +20% from all towers', set: { brittle: 0.2 } },
-          C: { name: 'Chill Aura', cost: 55, blurb: 'Every bug in range is slowed 25%', set: { aura: 0.25 } },
+          A: { name: 'Frost Burst', cost: 65, blurb: 'Shards also slow bugs nearby', set: { burstRadius: 0.9 } },
+          B: { name: 'Brittle', cost: 40, blurb: 'Its bugs take +20% from all towers', set: { brittle: 0.2 } },
+          C: { name: 'Chill Aura', cost: 50, blurb: 'Every bug in range is slowed 25%', set: { aura: 0.25 } },
         },
       },
     },
@@ -117,11 +119,12 @@ export const CONFIG = {
       blurb: 'Sun beam, heats up',
       upgrades: {
         tier2: { name: 'Brighter Bloom', cost: 35, blurb: '+25% max heat, heats faster', mul: { dpsMax: 1.25, rampTime: 0.8 } },
+        // Path prices follow measured strength: the weakest is the cheap first step.
         paths: {
-          A: { name: 'Focus', cost: 65, blurb: '+40% max heat, heats twice as fast', mul: { dpsMax: 1.4, rampTime: 0.5 } },
-          B: { name: 'Embers', cost: 65, blurb: 'Burned bugs keep burning 2 s', set: { embers: { time: 2, dps: 5 } } },
+          A: { name: 'Focus', cost: 50, blurb: '+40% max heat, heats twice as fast', mul: { dpsMax: 1.4, rampTime: 0.5 } },
+          B: { name: 'Embers', cost: 75, blurb: 'Burned bugs keep burning 2 s', set: { embers: { time: 2, dps: 5 } } },
           // Counts beaming time on any bug (switching targets doesn't reset it).
-          C: { name: 'Solar Flare', cost: 65, blurb: 'Every 2.5 s of beaming, blasts every bug in range', set: { flare: { every: 2.5, damage: 12 } } },
+          C: { name: 'Solar Flare', cost: 90, blurb: 'Every 2.5 s of beaming, blasts every bug in range', set: { flare: { every: 2.5, damage: 12 } } },
         },
       },
     },
