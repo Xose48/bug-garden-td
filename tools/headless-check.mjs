@@ -143,6 +143,19 @@ const aura = upgradeTest('frostbloom', ['C'], [['ant', 3]]);
 ticks(aura, 1);
 console.log('Chill Aura slows a bug in range at once:', aura.enemies[0].slowAmount);
 
+// Charged shot: a Frostbloom idle for 2 s hits x3; the next shot is plain.
+const ch = createGame();
+const fb = placeTower(ch, 'frostbloom', 3, 2);
+for (let i = 0; i < 150; i++) step(ch, CONFIG.TICK); // 2.5 s with nothing to shoot
+spawnEnemy(ch, 'snail', { x: 3, y: 1, c: 4, r: 1 });
+const shots = [];
+for (let i = 0; i < 60 * 4 && shots.length < 2; i++) {
+  const before = ch.enemies[0].hp;
+  step(ch, CONFIG.TICK);
+  if (ch.enemies[0].hp < before) shots.push(Math.round(before - ch.enemies[0].hp));
+}
+console.log('Frostbloom charged shot, then a plain one:', shots.join(' then '), '(12 then 4)', fb.charge === 0);
+
 const emb = upgradeTest('sunflower', ['B'], [['snail', 3]]);
 ticks(emb, 30);
 console.log('Embers: the beamed bug burns:', emb.enemies[0].burnTimer > 0);

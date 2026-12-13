@@ -126,7 +126,7 @@ export function createRenderer(canvas) {
     ctx.scale(grow * (1 + 0.14 * squish), grow * (1 - 0.12 * squish));
     ctx.translate(-x, -y);
     if (t.type === 'thornbush') drawThornbush(x, y, s);
-    else if (t.type === 'frostbloom') drawFrostbloom(x, y, s, state.time);
+    else if (t.type === 'frostbloom') drawFrostbloom(x, y, s, state.time, (t.charge ?? 0) / st.chargeTime);
     else drawSunflower(x, y, s, t, st);
     ctx.restore();
     // One coloured badge per path bought, along the bottom of the tile.
@@ -225,7 +225,9 @@ export function createRenderer(canvas) {
   }
 
   // Six icy petals that slowly turn, with a white core.
-  function drawFrostbloom(x, y, s, time) {
+  // charge 0..1: the white core swells and glows as it charges up, and
+  // pulses once full.
+  function drawFrostbloom(x, y, s, time, charge = 0) {
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2 + time * 0.4;
       ctx.fillStyle = i % 2 ? '#bfe6ff' : '#9fd4f5';
@@ -233,8 +235,13 @@ export function createRenderer(canvas) {
       ctx.ellipse(x + Math.cos(a) * s * 0.2, y + Math.sin(a) * s * 0.2, s * 0.17, s * 0.09, a, 0, Math.PI * 2);
       ctx.fill();
     }
+    if (charge > 0) {
+      const pulse = charge >= 1 ? 0.04 * Math.sin(time * 8) : 0;
+      ctx.fillStyle = `rgba(210,240,255,${0.25 + 0.4 * charge})`;
+      circle(x, y, s * (0.12 + 0.1 * charge + pulse));
+    }
     ctx.fillStyle = '#ffffff';
-    circle(x, y, s * 0.1);
+    circle(x, y, s * (0.1 + 0.03 * charge));
   }
 
   // Yellow petals around a brown disc; the disc glows while the beam is hot.
@@ -248,6 +255,14 @@ export function createRenderer(canvas) {
     }
     ctx.fillStyle = '#6b4220';
     circle(x, y, s * 0.17);
+    // Solar Flare: an orange ring around the flower fills up towards the next blast.
+    if (st.flare && t.flareCharge > 0) {
+      ctx.strokeStyle = 'rgba(255,140,30,0.85)';
+      ctx.lineWidth = Math.max(1.5, s * 0.05);
+      ctx.beginPath();
+      ctx.arc(x, y, s * 0.42, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (t.flareCharge / st.flare.every));
+      ctx.stroke();
+    }
     const heat = t.targetId ? Math.min(1, t.beamTime / st.rampTime) : 0;
     if (heat > 0) {
       ctx.fillStyle = `rgba(255,140,0,${0.3 + 0.5 * heat})`;
@@ -289,11 +304,17 @@ export function createRenderer(canvas) {
       ctx.fill();
       ctx.restore();
     } else {
-      // A frost shard: pale blue orb with a white center.
+      // A frost shard: pale blue orb with a white center. A fully charged
+      // one is bigger, with a glow around it.
+      const big = p.hit?.charged ? 1.7 : 1; // ?. = undefined if p.hit is missing
+      if (big > 1) {
+        ctx.fillStyle = 'rgba(200,235,255,0.35)';
+        circle(x, y, tile * 0.18);
+      }
       ctx.fillStyle = 'rgba(160,215,255,0.9)';
-      circle(x, y, tile * 0.09);
+      circle(x, y, tile * 0.09 * big);
       ctx.fillStyle = '#fff';
-      circle(x, y, tile * 0.04);
+      circle(x, y, tile * 0.04 * big);
     }
   }
 

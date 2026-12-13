@@ -91,7 +91,11 @@ export const CONFIG = {
       name: 'Frostbloom', element: 'frost', cost: 50, range: 3.0,
       attack: 'projectile', damage: 4, fireRate: 0.8, projectileSpeed: 6,
       slow: 0.4, slowDuration: 1.5, // 40% slower for 1.5 s
-      blurb: 'Slows bugs',
+      // Charged shot: while it's ready but has nothing to shoot, it charges
+      // up. Full charge (after chargeTime s) = +chargeBonus damage (2 = x3).
+      // Every shot empties the charge. The slow never changes.
+      chargeTime: 2, chargeBonus: 2,
+      blurb: 'Slows bugs; charges up while idle',
       upgrades: {
         tier2: { name: 'Colder Bloom', cost: 30, blurb: 'Stronger slow, a bit more range', add: { slow: 0.08, range: 0.2 } },
         paths: {
@@ -113,7 +117,8 @@ export const CONFIG = {
         paths: {
           A: { name: 'Focus', cost: 65, blurb: '+40% max heat, heats twice as fast', mul: { dpsMax: 1.4, rampTime: 0.5 } },
           B: { name: 'Embers', cost: 65, blurb: 'Burned bugs keep burning 2 s', set: { embers: { time: 2, dps: 5 } } },
-          C: { name: 'Solar Flare', cost: 65, blurb: 'At full heat, blasts every bug in range', set: { flare: { damage: 15 } } },
+          // Counts beaming time on any bug (switching targets doesn't reset it).
+          C: { name: 'Solar Flare', cost: 65, blurb: 'Every 2.5 s of beaming, blasts every bug in range', set: { flare: { every: 2.5, damage: 12 } } },
         },
       },
     },

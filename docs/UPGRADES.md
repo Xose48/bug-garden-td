@@ -9,6 +9,11 @@ Changes made while building (simpler than the first draft):
 - **Caltrops** patches cover one whole dirt tile.
 - **Chill Aura** keeps shooting (so it combines with the other paths).
 - **Brittle** is +20% (was +15%).
+- **Solar Flare** blasts every 2.5 s of beaming on any bug (full heat was
+  too hard to reach, since heat resets when the target changes).
+- Frostbloom itself (all tiers) has a **charged shot**: while ready with
+  nothing to shoot it charges for up to 2 s, and a full charge hits ×3.
+  Every shot empties it; the slow is unchanged.
 - Looks: tier 2 is a bigger plant; each path bought adds a coloured
   badge (A yellow, B red, C blue). No full new drawings.
 - Costs are lower than the draft (bot tests: with lots of free grass,

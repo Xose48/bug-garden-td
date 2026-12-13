@@ -137,6 +137,8 @@ export function placeTower(state, type, col, row) {
     paths: [],         // tier-3 paths bought: 'A', 'B', 'C' (at most CONFIG.maxPaths)
     spent: def.cost,   // all gold put in, for the sell price
     patchTimer: 0,     // Caltrops: seconds until the next thorn patch
+    charge: 0,         // Frostbloom: seconds charged while idle
+    flareCharge: 0,    // Solar Flare: seconds of beaming since the last blast
   };
   state.towers.push(tower);
   // A plant on a thorn patch removes the patch.
@@ -415,7 +417,12 @@ function updateShooter(state, t, s, dt) {
   t.cooldown = Math.max(0, t.cooldown - dt);
   if (t.cooldown > 0) return;
   const target = findTarget(state, t, s.range);
-  if (!target) return; // stay ready: fire the moment a bug walks in
+  if (!target) {
+    // Stay ready: fire the moment a bug walks in. Frostbloom charges up
+    // meanwhile (t.charge in seconds, capped at chargeTime).
+    if (s.chargeTime) t.charge = Math.min(s.chargeTime, (t.charge ?? 0) + dt);
+    return;
+  }
   const targets = [target];
   for (let i = 0; i < (s.extraTargets ?? 0); i++) {
     const extra = findTarget(state, t, s.range, targets);
@@ -424,6 +431,12 @@ function updateShooter(state, t, s, dt) {
   t.cooldown = 1 / s.fireRate;
   state.events.push({ kind: 'shot', tower: t.type });
   const hit = hitInfo(s);
+  if (s.chargeTime) { // charged shot: more damage, then the charge is spent
+    const power = (t.charge ?? 0) / s.chargeTime; // 0..1
+    hit.damage *= 1 + s.chargeBonus * power;
+    hit.charged = power >= 1; // for a bigger-looking shard
+    t.charge = 0;
+  }
   for (const e of targets) {
     if (s.attack === 'hitscan') {
       // The renderer draws a quick streak from the tower to the bug.
@@ -488,13 +501,17 @@ function updateBeam(state, t, s, dt) {
     target.burnTimer = s.embers.time;
     target.burnDps = s.embers.dps;
   }
-  if (s.flare && heat >= 1) {
-    // Solar Flare: at full heat, blast every bug in range, then drop to half heat.
-    state.events.push({ kind: 'flare', x: t.col, y: t.row, radius: s.range });
-    for (const e of [...state.enemies]) {
-      if (inRange(t, e, s.range)) damageEnemy(state, e, s.flare.damage, s.element);
+  if (s.flare) {
+    // Solar Flare: every `every` seconds of beaming (on any bug: switching
+    // targets doesn't reset it), blast every bug in range.
+    t.flareCharge += dt;
+    if (t.flareCharge >= s.flare.every) {
+      t.flareCharge = 0;
+      state.events.push({ kind: 'flare', x: t.col, y: t.row, radius: s.range });
+      for (const e of [...state.enemies]) {
+        if (inRange(t, e, s.range)) damageEnemy(state, e, s.flare.damage, s.element);
+      }
     }
-    t.beamTime = s.rampTime / 2;
   }
 }
 
