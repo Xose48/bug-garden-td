@@ -40,7 +40,11 @@
       <h1 id="overlay-title"></h1>
       <div id="overlay-stars"></div>
       <p id="overlay-text"></p>
-      <button id="restart">Play again</button>
+      <div class="overlay-buttons">
+        <button id="next-level" hidden>Next level ▶</button>
+        <button id="restart">Play again</button>
+        <button id="levels-btn">Levels</button>
+      </div>
     </div>
   </div>
   <!-- Title screen, shown when the page opens -->
@@ -48,9 +52,8 @@
     <div class="card">
       <h1 class="game-name">🐞 Bug Garden TD</h1>
       <p class="tagline">Plant, maze and upgrade. Keep the bugs out of your castle.</p>
-      <p class="best-label">Level 1 · best</p>
-      <div id="title-stars"></div>
-      <button id="play">▶ Play</button>
+      <!-- One button per level, filled in by main.js -->
+      <div id="levels"></div>
     </div>
   </div>
   <!-- type="module" enables import/export between files -->

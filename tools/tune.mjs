@@ -44,4 +44,4 @@ function set(path, value) {
 }
 
 // Edit this block to try other things.
-sweep(JSON.parse(process.argv[2] ?? '{"startGold":[100,150],"rewardMultiplier":[1,1.5]}'));
+sweep(JSON.parse(process.argv[2] ?? '{"levels.0.startGold":[100,150],"rewardMultiplier":[1,1.5]}'));

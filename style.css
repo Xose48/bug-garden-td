@@ -108,8 +108,10 @@ canvas {
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
 }
 #overlay h1 { margin: 0 0 0.5rem; }
-#restart {
-  margin-top: 0.75rem;
+/* End-screen buttons in a row; Next level and Play again stand out. */
+.overlay-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin-top: 0.75rem; }
+#levels-btn { background: rgba(255, 255, 255, 0.15); color: inherit; }
+#restart, #next-level, #levels-btn {
   min-height: 3rem;
   padding: 0 1.5rem;
   border: none;
@@ -187,20 +189,27 @@ canvas {
 #panel .stats dd { margin: 0; font-weight: 600; }
 
 /* End-screen stars: earned ones gold and glowing, the rest dim. */
-#overlay-stars, #title-stars { font-size: 3rem; letter-spacing: 0.3rem; margin: 0.3rem 0; }
+#overlay-stars { font-size: 3rem; letter-spacing: 0.3rem; margin: 0.3rem 0; }
 
 /* Title screen: the map stays visible but blurred behind it. */
 #title { background: rgba(10, 25, 8, 0.6); backdrop-filter: blur(4px); }
 #title .card { padding: 2rem 2.5rem; max-width: 26rem; }
 #title .game-name { font-size: 2.4rem; margin: 0; white-space: nowrap; }
 #title .tagline { opacity: 0.85; margin: 0.4rem 0 1.2rem; }
-#title .best-label { margin: 0; font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.7; }
-#play {
-  margin-top: 1rem; min-height: 3.2rem; padding: 0 2.5rem;
+/* Level buttons: name on the left, best stars on the right. */
+#levels { display: flex; flex-direction: column; gap: 0.5rem; }
+.level-btn {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  min-height: 3.2rem; padding: 0 1.2rem;
   border: none; border-radius: 12px; background: #e8a33a; color: #2a1a05;
-  font: inherit; font-size: 1.2rem; font-weight: 800; cursor: pointer;
+  font: inherit; font-size: 1.05rem; font-weight: 800; cursor: pointer;
 }
-#play:hover { background: #f2b552; }
+.level-btn:hover:not(:disabled) { background: #f2b552; }
+.level-btn:disabled { background: rgba(255, 255, 255, 0.12); color: rgba(255, 255, 255, 0.5); cursor: default; }
+.level-stars { font-size: 1.3rem; letter-spacing: 0.1rem; white-space: nowrap; }
+.level-btn .star { color: rgba(0, 0, 0, 0.25); }
+.level-btn:disabled .star { color: rgba(255, 255, 255, 0.15); }
+.level-btn .star.on { color: #fff3b0; text-shadow: 0 0 6px rgba(120, 60, 0, 0.8); }
 .star { color: rgba(255,255,255,0.2); }
 .star.on { color: #ffd23f; text-shadow: 0 0 12px rgba(255,200,60,0.8); }
 

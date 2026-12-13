@@ -5,7 +5,6 @@ export const CONFIG = {
   // Simulation advances in fixed slices of this many seconds (60 per second).
   TICK: 1 / 60,
 
-  startGold: 150,
   startLives: 60,
   // Lives a bug costs when it reaches the castle: tiny ones (swarm termites,
   // ants released by a dead Brood Beetle) cost `small`, the rest `normal`.
@@ -199,33 +198,68 @@ export const CONFIG = {
     ] },
   ],
 
-  map: {
-    // The ground, drawn as text: '#' dirt corridor (bugs walk here, and you
-    // can block it), '.' grass, 'S' spawner, 'G' castle gate,
-    // 'o' rock (fixed part of the path's shape: no walking, no planting).
-    // Bugs take the shortest route across the dirt, cutting corners.
-    // Spots designed to be "cut" for a longer detour:
-    //  - the hole in the thin grass strip near the start (col 3, row 2):
-    //    open, bugs take it as a shortcut; ONE wall there doubles the walk
-    //    (teaches walls on the first level),
-    //  - the big corner room top-right (block cols 11-13 on row 2),
-    //  - the bend on the left (block cols 3-5 on row 6).
-    layout: [
-      'S##############o..',
-      '################..',
-      '...#.......#####..',
-      '################..',
-      '################..',
-      'o###############..',
-      '######............',
-      '######o#####......',
-      '################..',
-      '#########o#######G',
-    ],
-    // The castle stands on the gate tile and the grass above it:
-    // no planting on these tiles.
-    castleTiles: [
-      [17, 7], [17, 8], [17, 9],
-    ],
-  },
+  // The levels, in order. Each has its own ground and starting gold; all
+  // share the same waves. The castle is always drawn bottom-right, so every
+  // layout ends at 'G' in the bottom-right corner.
+  levels: [
+    {
+      name: 'Garden Path',
+      startGold: 150,
+      tip: 'the dotted line is their route. A single 🧱 wall in the gap near the start sends them the long way.',
+      // The ground, drawn as text: '#' dirt corridor (bugs walk here, and you
+      // can block it), '.' grass, 'S' spawner, 'G' castle gate,
+      // 'o' rock (fixed part of the path's shape: no walking, no planting).
+      // Bugs take the shortest route across the dirt, cutting corners.
+      // Spots designed to be "cut" for a longer detour:
+      //  - the hole in the thin grass strip near the start (col 3, row 2):
+      //    open, bugs take it as a shortcut; ONE wall there doubles the walk
+      //    (teaches walls on the first level),
+      //  - the big corner room top-right (block cols 11-13 on row 2),
+      //  - the bend on the left (block cols 3-5 on row 6).
+      layout: [
+        'S##############o..',
+        '################..',
+        '...#.......#####..',
+        '################..',
+        '################..',
+        'o###############..',
+        '######............',
+        '######o#####......',
+        '################..',
+        '#########o#######G',
+      ],
+      // The castle stands on the gate tile and the grass above it:
+      // no planting on these tiles.
+      castleTiles: [
+        [17, 7], [17, 8], [17, 9],
+      ],
+    },
+    {
+      name: 'Hairpins',
+      tip: 'the road is too narrow to maze. Look for grass that sees the road twice, or more: a 🌻 Sunflower loves a tight pocket.',
+      // A long, narrow road folding up and down (about twice level 1's
+      // walk). Walls can't help on a one-tile road: here the lesson is
+      // WHERE to plant. Grass pockets between folds see the road twice;
+      // the one-tile pocket top-middle (col 7) is the jackpot: a Sunflower
+      // at its tip (7,1) touches 7 road tiles, the tile below it 6.
+      // The long road makes waves easier, so less starting gold (bots: good
+      // builds win with 20-30 lives, Sunflower-heavy ones ~50).
+      startGold: 110,
+      layout: [
+        '####..###...####..',
+        '#..#..#.#...#..#..',
+        '#..#..#.#..o#..#..',
+        '#..#.o#.##..#..#.o',
+        '#..#..#..#..#.o#..',
+        '#..#..#..#..#..#..',
+        '#o.#..#..#o.#..#..',
+        '#..#..#..#..#..#..',
+        '#..#..#..#..#..#..',
+        'S..####..####..##G',
+      ],
+      castleTiles: [
+        [17, 7], [17, 8], [17, 9],
+      ],
+    },
+  ],
 };

@@ -15,7 +15,7 @@ export function createRenderer(canvas) {
   const ctx = canvas.getContext('2d');
   const effects = createEffects();
   let tile = 40; // pixels per tile, recomputed on resize
-  let terrain = null, terrainTile = 0; // cached ground image and its tile size
+  let terrain = null, terrainTile = 0, terrainMap = null; // cached ground image, its tile size and map
 
   // Fit the canvas to its container, keeping the map's aspect ratio.
   // devicePixelRatio > 1 on phones/retina screens: draw at full sharpness.
@@ -36,9 +36,11 @@ export function createRenderer(canvas) {
   function draw(state, view = {}) {
     effects.sync(state); // pick up kills, advance particles and corpses
     // Textured grass + path, pre-drawn once per tile size (see terrain.js).
-    if (!terrain || terrainTile !== tile) {
+    // Rebuilt when the tile size or the map (a new level) changes.
+    if (!terrain || terrainTile !== tile || terrainMap !== state.map) {
       terrain = buildTerrain(state.map, tile, window.devicePixelRatio || 1);
       terrainTile = tile;
+      terrainMap = state.map;
     }
     ctx.drawImage(terrain, 0, 0, tile * state.map.cols, tile * state.map.rows);
     drawRoute(state);
@@ -344,7 +346,7 @@ export function createRenderer(canvas) {
   }
 
   // The castle you defend: a brick keep with a tall roofed tower, standing
-  // over the last tiles of the path (see CONFIG.map.castleTiles). The path
+  // over the last tiles of the path (see castleTiles in CONFIG.levels). The path
   // runs into its gate. Coordinates below are in tiles; T() turns them
   // into pixels (tile edges, not centers).
   function drawCastle(time) {

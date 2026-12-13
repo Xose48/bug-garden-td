@@ -21,7 +21,11 @@ const renderer = createRenderer(canvas);
 const upcoming = document.getElementById('upcoming');
 function fit() {
   renderer.resize(state);
-  upcoming.style.left = `${canvas.offsetLeft}px`;
+  // Shifted one tile right when the bug spawner sits in the bottom-left corner.
+  const tile = canvas.offsetWidth / state.map.cols;
+  const { spawn } = state.map;
+  const skip = spawn.c === 0 && spawn.r === state.map.rows - 1 ? tile : 0;
+  upcoming.style.left = `${canvas.offsetLeft + skip}px`;
   upcoming.style.top = `${canvas.offsetTop + canvas.offsetHeight}px`; // CSS lifts it up by its own height
   // Its size follows the map's tile size (bigger screen = bigger strip).
   // A CSS variable: the stylesheet reads it with var(--tile).
@@ -40,7 +44,7 @@ function updateUpcoming() {
 }
 
 const ui = createPanel({ canvas, panel: document.getElementById('panel'), renderer, getState });
-const hud = createHud({ getState, onRestart: restart });
+const hud = createHud({ getState, onRestart: restart, onNextLevel: () => startLevel(state.level + 1), onLevels: showTitle });
 
 // Sound: audio may only start after a user gesture, so unlock on any tap.
 const sound = createSound();
@@ -55,16 +59,37 @@ const showMusic = () => musicButton.classList.toggle('off', !sound.isMusicOn());
 musicButton.addEventListener('click', () => { sound.setMusicOn(!sound.isMusicOn()); showMusic(); });
 showMusic();
 
-// Title screen: best stars (saved in the browser), Play hides it. The game
-// sits idle behind it, since the first wave waits for the player anyway.
+// Title screen: one button per level with its best stars (saved in the
+// browser). A level unlocks once the one before it has been won.
 const titleScreen = document.getElementById('title');
-const best = loadBest();
-document.getElementById('title-stars').innerHTML =
-  [1, 2, 3].map((i) => `<span class="star ${i <= best ? 'on' : ''}">★</span>`).join('');
-document.getElementById('play').addEventListener('click', () => { titleScreen.hidden = true; });
+const levelList = document.getElementById('levels');
+const starsHtml = (n) => [1, 2, 3].map((i) => `<span class="star ${i <= n ? 'on' : ''}">★</span>`).join('');
+function showTitle() {
+  levelList.innerHTML = CONFIG.levels.map((lvl, i) => {
+    const locked = i > 0 && loadBest(i - 1) === 0;
+    return `<button class="level-btn" data-level="${i}" ${locked ? 'disabled' : ''}>
+      <span class="level-name">${locked ? '🔒 ' : ''}Level ${i + 1} · ${lvl.name}</span>
+      <span class="level-stars">${starsHtml(loadBest(i))}</span></button>`;
+  }).join('');
+  titleScreen.hidden = false;
+}
+// One listener for the whole list: closest() finds the clicked level button.
+levelList.addEventListener('click', (ev) => {
+  const btn = ev.target.closest('.level-btn');
+  if (btn && !btn.disabled) startLevel(Number(btn.dataset.level));
+});
+showTitle();
+
+// A fresh game of the given level (index into CONFIG.levels).
+function startLevel(level) {
+  state = createGame(1, level);
+  ui.reset();
+  fit();
+  titleScreen.hidden = true;
+}
 
 function restart() {
-  state = createGame();
+  state = createGame(1, state.level);
   ui.reset();
 }
 

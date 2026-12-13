@@ -68,6 +68,11 @@ Core principles:
   - Victory / defeat screen with "Play again" and a star rating by lives
     left: 3 stars from 28, 2 from 15, 1 for any other win, 0 for a loss.
   - Speed button next to the wave button: 1× / 2×.
+  - Levels (after 1.0's first one): Level 2 "Hairpins", a long one-tile
+    road folding up and down; the lesson is where to plant (a grass pocket
+    that sees the road twice), not walls. Same waves, 110 start gold.
+    Title screen lists the levels with best stars; a level unlocks once
+    the one before is won. Victory screen: Next level / Play again / Levels.
   - Upcoming waves strip in the map's bottom-left corner (see-through
     gradient, taps pass through): the next 4 waves, each with icons
     of up to 3 bug kinds (toughest first) and counts. Changes per wave.
@@ -118,9 +123,8 @@ Core principles:
 - GemCraft inspiration: lots of levels with real variety, many different
   ways to play them, and difficulty modifiers you can stack.
 - Difficulties per map (Bloons style)
-- More levels: different paths/rock layouts, maybe the same fixed wave set
-  (Bloons TD6 reuses its waves well), each with its own star thresholds.
-  Would need a level menu; for 1.0 there is only the victory screen.
+- More levels beyond the two built (CONFIG.levels): same waves, new layout
+  and starting gold each. Maybe own star thresholds per level later.
 - Economy: normal income (kill gold, wave bonuses) should grow in an
   interesting way over a game.
 - (Scrapped: a 4th "money" tower, the Honeybee Hive. Dropped to keep the

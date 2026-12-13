@@ -86,7 +86,7 @@ export function createPanel({ canvas, panel, renderer, getState }) {
     const tower = sel && towerAt(state, sel.col, sel.row);
     if (!sel) {
       panel.innerHTML = '<span class="hint">Tap a tile to plant. Plants on the dirt path block the bugs, and they walk around them.</span>' +
-        '<span class="hint">Tip: the dotted line is their route. A single 🧱 wall in the gap near the start sends them the long way.</span>';
+        `<span class="hint">Tip: ${CONFIG.levels[state.level].tip}</span>`; // each level has its own tip
     } else if (tower) {
       const def = CONFIG.towers[tower.type];
       // Segmented control: the active priority gets the "active" class.

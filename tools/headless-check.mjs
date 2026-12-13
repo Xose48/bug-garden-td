@@ -185,4 +185,11 @@ const bots = [
   ['Thorns: Twin+Barbed', thornTwinBarb],
 ];
 for (const [label, plan] of bots) console.log(`${label}: ${describe(playPlan(plan), plan)}`);
+
+// Level 2 (Hairpins): same waves, longer road, less gold. Walls in the plans
+// don't fit this map and are skipped.
+const g2 = createGame(1, 1);
+console.log('Level 2 starts with its own gold:', g2.gold === CONFIG.levels[1].startGold, g2.gold);
+console.log('--- Level 2 ---');
+for (const [label, plan] of bots.slice(1)) console.log(`${label}: ${describe(playPlan(plan, 42, 1), plan)}`);
 console.log('OK');

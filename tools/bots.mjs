@@ -28,8 +28,10 @@ function bestSpot(st, range) {
 }
 
 // Plays one game. Returns { won, wave, lives, livesAtWave, stepsDone, kills, gold }.
-export function playPlan(plan, seed = 42) {
-  const st = createGame(seed);
+// level: index into CONFIG.levels. Wall steps that don't fit the level's
+// map (e.g. level 1's gap is road elsewhere) are skipped.
+export function playPlan(plan, seed = 42, level = 0) {
+  const st = createGame(seed, level);
   const built = [];
   let next = 0;
   const buy = () => {
@@ -37,6 +39,7 @@ export function playPlan(plan, seed = 42) {
       const [kind, a, b] = plan[next];
       if (kind === 'wall') {
         if (st.gold < CONFIG.towers.wall.cost) return;
+        if (placeProblem(st, 'wall', a, b)) { next++; continue; } // not possible here: skip
         placeTower(st, 'wall', a, b);
       } else if (kind === 'build') {
         if (st.gold < CONFIG.towers[a].cost) return;

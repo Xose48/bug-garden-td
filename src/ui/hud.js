@@ -5,7 +5,7 @@ import { CONFIG } from '../game/config.js';
 import { startWave, canStartWave, isEarlyCall, autoWaveIn, starsEarned } from '../game/sim.js';
 import { saveIfBetter } from './progress.js';
 
-export function createHud({ getState, onRestart }) {
+export function createHud({ getState, onRestart, onNextLevel, onLevels }) {
   const $ = (id) => document.getElementById(id); // tiny helper; "$" is a legal name
   const gold = $('gold'), lives = $('lives'), wave = $('wave');
   const startButton = $('start-wave');
@@ -17,6 +17,9 @@ export function createHud({ getState, onRestart }) {
 
   startButton.addEventListener('click', () => startWave(getState()));
   $('restart').addEventListener('click', onRestart);
+  $('next-level').addEventListener('click', onNextLevel);
+  $('levels-btn').addEventListener('click', onLevels);
+  const nextButton = $('next-level');
 
   // Only touch the DOM when text actually changes (avoids needless work).
   function setHtml(el, html) {
@@ -48,11 +51,13 @@ export function createHud({ getState, onRestart }) {
 
     const over = s.phase === 'won' || s.phase === 'lost';
     overlay.hidden = !over;
+    // "Next level" only after a win, and only if there is one.
+    nextButton.hidden = !(s.phase === 'won' && s.level + 1 < CONFIG.levels.length);
     // Three star slots: earned ones gold, the rest grey (see .star in style.css).
     const n = starsEarned(s);
     setHtml(stars, [1, 2, 3].map((i) => `<span class="star ${i <= n ? 'on' : ''}">★</span>`).join(''));
     if (s.phase === 'won') {
-      if (savedFor !== s) { savedFor = s; newBest = saveIfBetter(n); }
+      if (savedFor !== s) { savedFor = s; newBest = saveIfBetter(n, s.level); }
       title.textContent = newBest ? '🌻 Victory! New best!' : '🌻 Victory!';
       const next = n === 3 ? 'A perfect garden!' :
         `${n === 2 ? CONFIG.stars.three : CONFIG.stars.two}+ lives left earns ${n + 1} stars.`;
