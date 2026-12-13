@@ -1,11 +1,37 @@
+/* Bug Garden TD: a storybook fantasy-RPG look. Dark wood panels with gold
+   trim, parchment cards for the title and end screens, amber buttons for
+   the main action. All colours and fonts are set once here, as CSS custom
+   properties ("--name"), and reused below with var(--name). */
+:root {
+  --forest: #1f3319;        /* page background */
+  --wood-dark: #2b1d12;     /* panel wood */
+  --wood: #4a3220;          /* wooden buttons and boxes */
+  --wood-light: #6b4a2e;    /* hover */
+  --gold: #d9a845;          /* trim and the main action */
+  --gold-light: #f0c768;
+  --gold-dark: #8a6420;
+  --parchment: #f1e2bd;
+  --parchment-dark: #d9c38f;
+  --ink: #3a2513;           /* text on parchment and on gold */
+  --text: #f6ead0;          /* text on wood */
+  --muted: rgba(246, 234, 208, 0.65);
+  /* Fonts already on every computer: no downloads. Headings get a bookish
+     serif; small text stays in the system font, which reads best. */
+  --font-title: 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+  --font-body: system-ui, 'Segoe UI', sans-serif;
+  /* Raised look: a light top edge and a dark lip below. */
+  --bevel: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 3px 0 rgba(0, 0, 0, 0.35);
+}
+
 * { box-sizing: border-box; }
 
 html, body {
   margin: 0;
   height: 100%;
-  background: #2f4a2a;
-  color: #fff;
-  font-family: system-ui, sans-serif;
+  /* Soft light in the middle, darker forest at the edges. */
+  background: radial-gradient(ellipse at 40% 45%, #35542b 0%, var(--forest) 75%);
+  color: var(--text);
+  font-family: var(--font-body);
   /* Stop phones from scrolling/zooming while you tap the map */
   touch-action: none;
   overflow: hidden;
@@ -24,22 +50,41 @@ body {
   align-items: center;
   justify-content: center;
   min-width: 0;
-  padding: 0.5rem;
+  padding: 0.75rem;
 }
 
+/* The map in a wooden frame with a thin gold line. */
 canvas {
-  border-radius: 12px;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+  border-radius: 10px;
+  box-shadow:
+    0 0 0 3px var(--gold-dark),
+    0 0 0 7px var(--wood),
+    0 0 0 8px rgba(0, 0, 0, 0.5),
+    0 10px 30px rgba(0, 0, 0, 0.5);
 }
 
-/* clamp(min, preferred, max): about a fifth of the screen, within limits */
+/* clamp(min, preferred, max): about a fifth of the screen, within limits.
+   The panel itself is a dark wooden board with a gold edge. */
 #side {
-  width: clamp(150px, 22vw, 260px);
+  width: clamp(160px, 22vw, 270px);
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
-  padding: 0.75rem 0.75rem 0.75rem 0.25rem;
+  gap: 0.6rem;
+  padding: 0.75rem;
   overflow-y: auto;
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.02) 0 2px, transparent 2px 9px),
+    linear-gradient(180deg, #34231a, var(--wood-dark));
+  border-left: 2px solid var(--gold-dark);
+  box-shadow: inset 4px 0 12px rgba(0, 0, 0, 0.45);
+}
+
+/* Shared "inset box" look for the wave counter, gold/lives and stats. */
+#wave-box, #hud, #panel .stats {
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(217, 168, 69, 0.35);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.4);
 }
 
 #hud {
@@ -47,113 +92,85 @@ canvas {
   flex-wrap: wrap;
   gap: 0.4rem 1rem;
   padding: 0.5rem 0.75rem;
-  border-radius: 10px;
-  background: rgba(0, 0, 0, 0.25);
   font-size: 1.05rem;
 }
+#hud b { font-family: var(--font-title); font-size: 1.15rem; }
 
 /* Big, clear wave counter at the top of the side panel */
 #wave-box {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  padding: 0.5rem 0.75rem;
-  border-radius: 10px;
-  background: rgba(0, 0, 0, 0.35);
+  padding: 0.45rem 0.75rem;
 }
-#wave-box .label { font-size: 0.8rem; letter-spacing: 0.15em; opacity: 0.75; }
-#wave { font-size: 1.6rem; font-weight: 800; }
+#wave-box .label { font-family: var(--font-title); font-size: 0.8rem; letter-spacing: 0.2em; color: var(--gold); }
+#wave { font-family: var(--font-title); font-size: 1.6rem; font-weight: 700; }
+
+/* ---------- Buttons ----------
+   Two kinds: gold (the main action) and wood (everything else). */
+button { font: inherit; color: inherit; cursor: pointer; }
+
+#start-wave, #restart, #next-level, .level-btn, #speed.fast, #panel button.prio.active {
+  border: 1px solid var(--gold-dark);
+  background: linear-gradient(180deg, var(--gold-light), var(--gold));
+  color: var(--ink);
+  box-shadow: var(--bevel);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+#start-wave:hover:not(:disabled), #restart:hover, #next-level:hover, .level-btn:hover:not(:disabled) {
+  background: linear-gradient(180deg, #f7d585, var(--gold-light));
+}
+/* Pressed: the button sinks into its lip. */
+#start-wave:active:not(:disabled), #restart:active, #next-level:active, .level-btn:active:not(:disabled),
+#mute:active, #music:active, #reset:active, #speed:active, #levels-btn:active {
+  transform: translateY(2px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 1px 0 rgba(0, 0, 0, 0.35);
+}
+
+#speed, #mute, #music, #reset, #levels-btn, #panel button {
+  border: 1px solid rgba(217, 168, 69, 0.3);
+  background: linear-gradient(180deg, var(--wood-light), var(--wood));
+  color: var(--text);
+  box-shadow: var(--bevel);
+}
+#speed:hover, #mute:hover, #music:hover, #reset:hover, #levels-btn:hover { background: var(--wood-light); }
 
 #start-wave {
   min-height: 3rem;
-  border: none;
-  border-radius: 10px;
-  background: #e8a33a;
-  color: #2a1a05;
-  font: inherit;
+  border-radius: 8px;
+  font-family: var(--font-title);
+  font-size: 1.05rem;
   font-weight: 700;
-  cursor: pointer;
 }
-#start-wave:hover:not(:disabled) { background: #f2b552; }
-#start-wave:disabled { background: #6b6b5a; color: #ddd; cursor: default; }
-#start-wave.early { background: #c46ad8; color: #fff; } /* call early: purple */
+#start-wave:disabled {
+  background: linear-gradient(180deg, #5d5446, #4a4236);
+  border-color: #3a332a; color: #cfc4ad; text-shadow: none; cursor: default;
+}
+/* Call early: a magic-purple button (bonus gold). */
+#start-wave.early { background: linear-gradient(180deg, #c98ae0, #9a5bb8); border-color: #5e3272; color: #fff; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.3); }
+#start-wave.early:hover:not(:disabled) { background: linear-gradient(180deg, #d9a3ec, #ab6cc8); }
+#start-wave small { display: block; font-family: var(--font-body); font-weight: 400; font-size: 0.75rem; }
 
 /* Wave button and the 1×/2× speed toggle side by side. */
 #wave-row { display: flex; gap: 0.4rem; }
 #wave-row #start-wave { flex: 1; } /* takes the remaining width */
-#speed {
-  flex: none; width: 3.2rem; border: none; border-radius: 10px;
-  background: rgba(0, 0, 0, 0.3); color: #fff;
-  font: inherit; font-weight: 800; cursor: pointer;
-}
-#speed.fast { background: #e8a33a; color: #2a1a05; }
-#start-wave.early:hover:not(:disabled) { background: #d382e6; }
-#start-wave small { display: block; font-weight: 400; font-size: 0.75rem; }
+#speed { flex: none; width: 3.2rem; border-radius: 8px; font-family: var(--font-title); font-weight: 700; }
 
-/* Victory / defeat overlay. [hidden] must win over display:flex. */
-#overlay, .screen {
-  position: fixed;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(0, 0, 0, 0.55);
-}
-#overlay[hidden], .screen[hidden] { display: none; }
-#overlay .card, .screen .card {
-  padding: 1.5rem 2rem;
-  border-radius: 16px;
-  background: #2f4a2a;
-  text-align: center;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
-}
-#overlay h1 { margin: 0 0 0.5rem; }
-/* End-screen buttons in a row; Next level and Play again stand out. */
-.overlay-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin-top: 0.75rem; }
-#levels-btn { background: rgba(255, 255, 255, 0.15); color: inherit; }
-#restart, #next-level, #levels-btn {
-  min-height: 3rem;
-  padding: 0 1.5rem;
-  border: none;
-  border-radius: 10px;
-  background: #e8a33a;
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-/* Small mute toggle pinned to the bottom of the side panel */
-/* Sound and Restart side by side at the bottom of the side panel. */
-#bottom-row { margin-top: auto; display: flex; flex-wrap: wrap; gap: 0.4rem; } /* wraps when narrow */
+/* Sound, Music and Restart at the bottom of the side panel; wraps when narrow. */
+#bottom-row { margin-top: auto; display: flex; flex-wrap: wrap; gap: 0.4rem; }
 #bottom-row button { flex: 1; }
-#mute, #music, #reset {
-  padding: 0.4rem;
-  border: none;
-  border-radius: 8px;
-  background: rgba(0, 0, 0, 0.25);
-  color: #fff;
-  font: inherit;
-  font-size: 0.85rem;
-  cursor: pointer;
-}
+#mute, #music, #reset { padding: 0.4rem; border-radius: 6px; font-size: 0.85rem; }
+/* A switched-off Music button: dimmed and struck through. */
+#music.off { opacity: 0.5; text-decoration: line-through; }
 
+/* ---------- Side panel contents (plants, upgrades) ---------- */
 #panel {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
 }
-
-#panel .hint { opacity: 0.75; font-size: 0.9rem; }
-#panel .label { font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.7; }
-
-/* Targeting priority: four buttons in a 2x2 grid, the active one highlighted */
-#panel .prio-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.3rem; }
-#panel button.prio {
-  justify-content: center;
-  min-height: 2.4rem;
-  background: rgba(0, 0, 0, 0.25);
-}
-#panel button.prio.active { background: #e8a33a; color: #2a1a05; font-weight: 700; }
+#panel .hint { color: var(--muted); font-size: 0.9rem; line-height: 1.35; }
+#panel .label { font-family: var(--font-title); font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold); }
 #panel .info { font-size: 0.95rem; }
 
 #panel button {
@@ -163,73 +180,120 @@ canvas {
   width: 100%;
   min-height: 3rem; /* big enough for a fingertip */
   padding: 0.4rem 0.6rem;
-  border: none;
-  border-radius: 10px;
-  background: #4f7a43;
-  color: #fff;
-  font: inherit;
+  border-radius: 8px;
   font-size: 0.9rem;
   text-align: left;
-  cursor: pointer;
 }
-
-#panel button:hover:not(:disabled) { background: #5e9150; }
+#panel button:hover:not(:disabled) { background: linear-gradient(180deg, #7c5838, var(--wood-light)); border-color: var(--gold); }
 #panel button:disabled { opacity: 0.4; cursor: not-allowed; }
 #panel button small { display: block; opacity: 0.8; font-size: 0.72rem; }
 #panel .icon { font-size: 1.4rem; }
-#panel .cost { margin-left: auto; font-weight: bold; white-space: nowrap; }
+#panel .cost { margin-left: auto; font-weight: bold; white-space: nowrap; color: var(--gold-light); }
+
+/* Targeting priority: four buttons in a 2x2 grid, the active one gold */
+#panel .prio-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.3rem; }
+#panel button.prio { justify-content: center; min-height: 2.4rem; }
+#panel button.prio.active { font-weight: 700; }
 
 /* Tower stats under the description: label left, value right. */
 #panel .stats {
   display: grid; grid-template-columns: auto 1fr; gap: 0.1rem 0.6rem;
-  margin: 0; padding: 0.4rem 0.6rem; border-radius: 8px;
-  background: rgba(0, 0, 0, 0.2); font-size: 0.8rem;
+  margin: 0; padding: 0.4rem 0.6rem; font-size: 0.8rem;
 }
-#panel .stats dt { opacity: 0.7; }
+#panel .stats dt { color: var(--muted); }
 #panel .stats dd { margin: 0; font-weight: 600; }
 
-/* End-screen stars: earned ones gold and glowing, the rest dim. */
-#overlay-stars { font-size: 3rem; letter-spacing: 0.3rem; margin: 0.3rem 0; }
-
-/* Title screen: the map stays visible but blurred behind it. */
-#title { background: rgba(10, 25, 8, 0.6); backdrop-filter: blur(4px); }
-#title .card { padding: 2rem 2.5rem; max-width: 26rem; }
-#title .game-name { font-size: 2.4rem; margin: 0; white-space: nowrap; }
-#title .tagline { opacity: 0.85; margin: 0.4rem 0 1.2rem; }
-/* Level buttons: name on the left, best stars on the right. */
-#levels { display: flex; flex-direction: column; gap: 0.5rem; }
-.level-btn {
-  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
-  min-height: 3.2rem; padding: 0 1.2rem;
-  border: none; border-radius: 12px; background: #e8a33a; color: #2a1a05;
-  font: inherit; font-size: 1.05rem; font-weight: 800; cursor: pointer;
-}
-.level-btn:hover:not(:disabled) { background: #f2b552; }
-.level-btn:disabled { background: rgba(255, 255, 255, 0.12); color: rgba(255, 255, 255, 0.5); cursor: default; }
-.level-stars { font-size: 1.3rem; letter-spacing: 0.1rem; white-space: nowrap; }
-.level-btn .star { color: rgba(0, 0, 0, 0.25); }
-.level-btn:disabled .star { color: rgba(255, 255, 255, 0.15); }
-.level-btn .star.on { color: #fff3b0; text-shadow: 0 0 6px rgba(120, 60, 0, 0.8); }
-.star { color: rgba(255,255,255,0.2); }
-.star.on { color: #ffd23f; text-shadow: 0 0 12px rgba(255,200,60,0.8); }
-
 /* Upgrade buttons: a round path letter (same colours as the badges on the
-   map), and owned upgrades shown solid instead of greyed out. */
+   map), and owned upgrades shown solid with a gold edge. */
 #panel .path-letter {
   flex: none; width: 1.5rem; height: 1.5rem; border-radius: 50%;
   display: grid; place-items: center; font-weight: 800; color: #1d1d1d;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4);
 }
 #panel [data-upgrade="A"] .path-letter { background: #f0c64a; }
 #panel [data-upgrade="B"] .path-letter { background: #e06a5a; }
 #panel [data-upgrade="C"] .path-letter { background: #7fc7f0; }
-#panel button.upgrade.owned:disabled { opacity: 1; background: #3f6b36; outline: 2px solid #e8a33a; }
+#panel button.upgrade.owned:disabled { opacity: 1; background: linear-gradient(180deg, #5a6b36, #44532a); border-color: var(--gold); }
 
-/* A switched-off Music button: dimmed and struck through. */
-#music.off { opacity: 0.5; text-decoration: line-through; }
+/* ---------- Title and end screens: parchment cards ---------- */
+#overlay, .screen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(10, 8, 4, 0.6);
+}
+/* [hidden] must win over display:flex. */
+#overlay[hidden], .screen[hidden] { display: none; }
 
-/* Upcoming waves: over the map's bottom-left corner. No boxes or colours,
-   just a dark gradient fading to the right so the map shows through.
-   pointer-events: none lets taps pass through to the map below. */
+#overlay .card, .screen .card {
+  position: relative;
+  padding: 1.6rem 2.2rem;
+  border-radius: 6px;
+  /* Parchment: a warm paper colour, darker towards the edges. */
+  background: radial-gradient(ellipse at center, #f8ecce 0%, var(--parchment) 55%, var(--parchment-dark) 100%);
+  color: var(--ink);
+  text-align: center;
+  border: 2px solid var(--gold-dark);
+  /* A second, inner gold line drawn with an outline set inside the edge. */
+  outline: 1px solid rgba(138, 100, 32, 0.6);
+  outline-offset: -8px;
+  box-shadow: 0 0 0 5px var(--wood), 0 0 0 6px rgba(0, 0, 0, 0.6), 0 16px 50px rgba(0, 0, 0, 0.6);
+}
+#overlay h1, #title h1 {
+  font-family: var(--font-title);
+  font-weight: 700;
+  color: #5a2d12;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+#overlay h1 { margin: 0 0 0.5rem; }
+#overlay p { line-height: 1.4; }
+
+/* End-screen buttons in a row; Next level and Play again stand out. */
+.overlay-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin-top: 0.75rem; }
+#restart, #next-level, #levels-btn {
+  min-height: 3rem;
+  padding: 0 1.5rem;
+  border-radius: 8px;
+  font-family: var(--font-title);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+/* Stars. On wood/dark: dim until earned, then glowing gold. On parchment
+   (title and end screens) the empty ones are faint ink instead. */
+.star { color: rgba(255, 255, 255, 0.2); }
+.star.on { color: #ffd23f; text-shadow: 0 0 12px rgba(255, 200, 60, 0.8); }
+#overlay-stars { font-size: 3rem; letter-spacing: 0.3rem; margin: 0.3rem 0; }
+#overlay .star { color: rgba(58, 37, 19, 0.18); }
+#overlay .star.on { color: #f2b322; text-shadow: 0 0 2px #7a4a00, 0 0 12px rgba(255, 190, 40, 0.8); }
+
+/* Title screen: the map stays visible but blurred behind it. */
+#title { background: rgba(10, 8, 4, 0.55); backdrop-filter: blur(4px); }
+#title .card { padding: 2rem 2.5rem; max-width: 27rem; }
+#title .game-name { font-size: 2.5rem; margin: 0; white-space: nowrap; letter-spacing: 0.02em; }
+#title .tagline { margin: 0.4rem 0 1.2rem; font-style: italic; opacity: 0.85; }
+
+/* Level buttons: name on the left, best stars on the right. */
+#levels { display: flex; flex-direction: column; gap: 0.6rem; }
+.level-btn {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  min-height: 3.2rem; padding: 0 1.2rem;
+  border-radius: 8px;
+  font-family: var(--font-title); font-size: 1.1rem; font-weight: 700;
+}
+.level-btn:disabled {
+  background: rgba(58, 37, 19, 0.12); border-color: rgba(58, 37, 19, 0.25);
+  color: rgba(58, 37, 19, 0.5); box-shadow: none; text-shadow: none; cursor: default;
+}
+.level-stars { font-size: 1.3rem; letter-spacing: 0.1rem; white-space: nowrap; }
+.level-btn .star { color: rgba(58, 37, 19, 0.25); }
+.level-btn .star.on { color: #fff3b0; text-shadow: 0 0 2px #7a4a00, 0 0 6px rgba(120, 60, 0, 0.8); }
+
+/* ---------- Upcoming waves, over the map's bottom-left corner ----------
+   No boxes, just a dark gradient fading to the right so the map shows
+   through. pointer-events: none lets taps pass through to the map below. */
 #upcoming {
   position: absolute; transform: translateY(-100%); /* main.js pins its bottom-left */
   /* Sizes are fractions of the tile size (--tile, set by main.js), so
@@ -237,17 +301,19 @@ canvas {
   --tile: 28px;
   display: flex; align-items: center; gap: calc(var(--tile) * 0.35);
   padding: calc(var(--tile) * 0.12) calc(var(--tile) * 1.5) calc(var(--tile) * 0.12) calc(var(--tile) * 0.3);
-  border-bottom-left-radius: 12px;            /* matches the map's corner */
-  background: linear-gradient(to right, rgba(0, 0, 0, 0.55) 60%, rgba(0, 0, 0, 0));
+  border-bottom-left-radius: 10px;            /* matches the map's corner */
+  background: linear-gradient(to right, rgba(20, 12, 6, 0.6) 60%, rgba(20, 12, 6, 0));
   pointer-events: none;
-  font-size: calc(var(--tile) * 0.37); color: rgba(255, 255, 255, 0.85);
+  font-family: var(--font-title);
+  font-size: calc(var(--tile) * 0.37); color: rgba(246, 234, 208, 0.85);
 }
 .wave-card { display: flex; align-items: center; gap: 0.1rem; }
-.wave-card.next .wave-label { color: #fff; font-weight: 800; }
-.wave-label { margin-right: 0.15rem; white-space: nowrap; opacity: 0.8; }
+.wave-card.next .wave-label { color: var(--gold-light); font-weight: 700; }
+.wave-label { margin-right: 0.15rem; white-space: nowrap; opacity: 0.85; }
 .wave-card .bug { position: relative; display: inline-flex; }
 .wave-card .bug img { width: calc(var(--tile) * 0.72); height: calc(var(--tile) * 0.72); }
 .wave-card .bug small {
   position: absolute; right: calc(var(--tile) * -0.1); bottom: calc(var(--tile) * -0.1);
+  font-family: var(--font-body);
   font-size: calc(var(--tile) * 0.31); font-weight: 800; color: #fff; text-shadow: 0 0 2px #000;
 }
