@@ -60,7 +60,7 @@ showMute();
 // Music button: same idea; an "off" button is dimmed (class off in CSS).
 const musicButton = document.getElementById('music');
 const showMusic = () => {
-  musicButton.innerHTML = sound.isMusicOn() ? ICONS.lute : ICONS.luteOff;
+  musicButton.innerHTML = sound.isMusicOn() ? ICONS.note : ICONS.noteOff;
   musicButton.classList.toggle('off', !sound.isMusicOn());
 };
 musicButton.addEventListener('click', () => { sound.setMusicOn(!sound.isMusicOn()); showMusic(); });

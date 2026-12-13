@@ -9,19 +9,17 @@ const svg = (body) =>
 // A line across the icon, for "switched off".
 const slash = '<path d="M4 4 L20 20" stroke-width="2.2"/>';
 
-const luteBody = '<ellipse cx="9" cy="15" rx="6" ry="5.2" transform="rotate(-45 9 15)" fill="currentColor" fill-opacity="0.25"/>' +
-  '<path d="M12.4 10.4 L18.2 4.6 L19.6 6 L13.8 11.8"/>';           // the neck
-const luteRest = '<circle cx="9" cy="15" r="1.5"/>' +                  // sound hole
-  '<path d="M18.9 5.3 L21.5 6.5" stroke-width="2.4"/>' +               // bent-back pegbox
-  '<path d="M6.5 17.5 L18.9 5.3" stroke-width="0.8"/>';               // strings
+// Eighth note (music): a filled oval head, a stem and one flag.
+const note = '<ellipse cx="8.5" cy="17.5" rx="3.6" ry="2.7" transform="rotate(-20 8.5 17.5)" fill="currentColor"/>' +
+  '<path d="M11.8 16.5 V3.5 C13 6.5 17.5 7.5 17.5 12"/>';
 
 export const ICONS = {
   // Hunting horn (sound effects): mouthpiece left, wide bell right, a strap.
   horn: svg('<path d="M3 11 Q11 11 16 6 L20 4.5 V19.5 L16 18 Q11 13 3 13 Z" fill="currentColor" fill-opacity="0.25"/><path d="M7 13 Q10 18.5 15 17.5"/>'),
   hornOff: svg('<path d="M3 11 Q11 11 16 6 L20 4.5 V19.5 L16 18 Q11 13 3 13 Z" opacity="0.6"/>' + slash),
-  // Lute (music): pear-shaped body, sound hole, neck, bent-back pegbox, strings.
-  lute: svg(luteBody + luteRest),
-  luteOff: svg('<g opacity="0.6">' + luteBody + '</g>' + slash),
+  // Music: an eighth note.
+  note: svg(note),
+  noteOff: svg('<g opacity="0.6">' + note + '</g>' + slash),
   // Hourglass (pause): sand running down while the game runs...
   hourglass: svg('<path d="M6 3 H18 M6 21 H18"/><path d="M7.5 3 C7.5 9 12 10 12 12 C12 14 7.5 15 7.5 21 M16.5 3 C16.5 9 12 10 12 12 C12 14 16.5 15 16.5 21"/><path d="M9.5 19.5 Q12 16.5 14.5 19.5 Z" fill="currentColor" stroke="none"/>'),
   // ...and a play arrow while paused (tap to carry on).
