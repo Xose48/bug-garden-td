@@ -79,7 +79,8 @@ Core principles:
   pre-drawn once, with some darker dirt tiles and mossy rocks. A 3-tile
   brick castle with a roofed tower, torch and gate stands over the path's
   end; no planting on its tiles.
-- Difficulty: hard but fair. 30 lives, 120 start gold, bug HP ×2
+- Difficulty: hard but fair. 60 lives (tiny bugs cost 1, others 2), 150 start
+  gold, bug HP ×2
   (`hpMultiplier`). Bots: single-tower spam barely wins or loses; good
   builds with upgrades and cuts win with 13–23 lives.
 - Feedback ("juice"): simple soft shadows under everything; towers recoil

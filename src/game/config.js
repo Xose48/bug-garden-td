@@ -6,10 +6,13 @@ export const CONFIG = {
   TICK: 1 / 60,
 
   startGold: 150,
-  startLives: 30,
+  startLives: 60,
+  // Lives a bug costs when it reaches the castle: tiny ones (swarm termites,
+  // ants released by a dead Brood Beetle) cost `small`, the rest `normal`.
+  leakCost: { normal: 2, small: 1 },
   // Stars for a win, by lives left: 3 stars from `three`, 2 from `two`,
   // otherwise 1. A loss gives 0.
-  stars: { three: 28, two: 15 },
+  stars: { three: 56, two: 30 },
   // Every bug's HP is multiplied by this. Turned up to make the game very
   // hard on purpose while the towers get developed.
   hpMultiplier: 2,
@@ -182,17 +185,17 @@ export const CONFIG = {
       { type: 'cockroach', count: 8, gap: 2, delay: 12 },
     ] },
     { bonus: 40, groups: [
-      { type: 'cockroach', count: 7, gap: 2 },
-      { type: 'caterpillar', count: 4, gap: 2.5, delay: 3 },
-      { type: 'fireAnt', count: 10, gap: 0.7, delay: 8 },
-      { type: 'silverfish', count: 12, gap: 0.5, delay: 14 },
+      { type: 'cockroach', count: 8, gap: 2 },
+      { type: 'caterpillar', count: 5, gap: 2.5, delay: 3 },
+      { type: 'fireAnt', count: 12, gap: 0.7, delay: 8 },
+      { type: 'silverfish', count: 14, gap: 0.5, delay: 14 },
     ] },
     { bonus: 0, groups: [ // finale, much harder on purpose: the brood mothers arrive
-      { type: 'ant', count: 24, gap: 0.5 },
-      { type: 'broodBeetle', count: 6, gap: 6, delay: 6 },
-      { type: 'snail', count: 6, gap: 5, delay: 10 },
-      { type: 'cockroach', count: 14, gap: 1.8, delay: 16 },
-      { type: 'termite', count: 36, gap: 0.1, delay: 22 },
+      { type: 'ant', count: 26, gap: 0.5 },
+      { type: 'broodBeetle', count: 7, gap: 6, delay: 6 },
+      { type: 'snail', count: 7, gap: 5, delay: 10 },
+      { type: 'cockroach', count: 15, gap: 1.8, delay: 16 },
+      { type: 'termite', count: 40, gap: 0.1, delay: 22 },
     ] },
   ],
 

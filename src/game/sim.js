@@ -259,6 +259,8 @@ export function spawnEnemy(state, type, at = null) { // default parameter
     ox, oy,                      // personal offset from tile centers
     angle: 0,                    // facing direction, turns smoothly
     left: 0,                     // tiles left to the castle (smaller = further along)
+    // Tiny bugs cost fewer lives: swarm bugs, and brood ants (spawned "at" a dead beetle).
+    lifeCost: def.swarm || at ? CONFIG.leakCost.small : CONFIG.leakCost.normal,
     slowTimer: 0,     // seconds of slow left
     slowAmount: 0,    // 0.4 = 40% slower
     regenBlock: 0,    // seconds until regeneration resumes (caterpillar)
@@ -314,7 +316,7 @@ function moveEnemies(state, dt) {
       const d = Math.hypot(dx, dy);
       if (atGoal && d <= CONFIG.cornerCut) {
         e.reachedEnd = true;
-        state.lives = Math.max(0, state.lives - 1);
+        state.lives = Math.max(0, state.lives - e.lifeCost);
         break;
       }
       if (d <= CONFIG.cornerCut && !atGoal) {
