@@ -5,12 +5,15 @@ export const CONFIG = {
   // Simulation advances in fixed slices of this many seconds (60 per second).
   TICK: 1 / 60,
 
-  startGold: 100,
+  startGold: 120,
   startLives: 30,
   // Every bug's HP is multiplied by this. Turned up to make the game very
   // hard on purpose while the towers get developed.
   hpMultiplier: 2,
-  sellRefund: 0.7, // selling a tower gives back 70% of its cost
+  // Every bug's kill gold is multiplied by this (tunes the economy as a whole).
+  rewardMultiplier: 1,
+  sellRefund: 0.7, // selling a tower gives back 70% of all gold spent on it
+  maxPaths: 2,     // a tower can buy at most this many of its three tier-3 paths
 
   // Targeting priorities a tower can use. First = furthest along the path,
   // Last = least far, Strong = most HP right now, Weak = least HP right now.
@@ -69,6 +72,17 @@ export const CONFIG = {
       name: 'Thornbush', element: 'physical', cost: 45, range: 2.5,
       attack: 'hitscan', damage: 2, fireRate: 2.5,
       blurb: 'Fast, light thorns',
+      upgrades: {
+        tier2: { name: 'Sharper Thorns', cost: 25, blurb: '+1 damage, a bit more range', add: { damage: 1, range: 0.2 } },
+        paths: {
+          A: { name: 'Twin Thorns', cost: 50, blurb: 'Each shot also hits a 2nd bug', set: { extraTargets: 1 } },
+          B: { name: 'Barbed Thorns', cost: 50, blurb: '+1 damage, ignores armor', add: { damage: 1 }, set: { ignoreResist: true } },
+          C: { name: 'Caltrops', cost: 50, blurb: 'Drops thorn patches on the path',
+            // every `every` s a patch lands on a dirt tile in range; it hurts
+            // bugs on it (dps) and stops their regeneration, for `life` s.
+            set: { caltrops: { every: 2.5, life: 7, dps: 6, max: 3 } } },
+        },
+      },
     },
     // Slow, modest hits that chill bugs. Lowest damage: the slow is its power.
     // Its ice shard travels, and is lost if the target dies first, so each
@@ -78,14 +92,30 @@ export const CONFIG = {
       attack: 'projectile', damage: 4, fireRate: 0.8, projectileSpeed: 6,
       slow: 0.4, slowDuration: 1.5, // 40% slower for 1.5 s
       blurb: 'Slows bugs',
+      upgrades: {
+        tier2: { name: 'Colder Bloom', cost: 30, blurb: 'Stronger slow, a bit more range', add: { slow: 0.08, range: 0.2 } },
+        paths: {
+          A: { name: 'Frost Burst', cost: 55, blurb: 'Shards also slow bugs nearby', set: { burstRadius: 0.9 } },
+          B: { name: 'Brittle', cost: 55, blurb: 'Its bugs take +20% from all towers', set: { brittle: 0.2 } },
+          C: { name: 'Chill Aura', cost: 55, blurb: 'Every bug in range is slowed 25%', set: { aura: 0.25 } },
+        },
+      },
     },
     // Continuous fire beam on one bug, heating up the longer it holds on.
     // Short range; weak against swarms, deadly against tough single bugs.
     sunflower: {
       name: 'Sunflower', element: 'fire', cost: 60, range: 1.8,
-      // Range cut 2.0 -> 1.8 means ~11% less time on each bug: damage +11% to match.
-      attack: 'beam', dpsStart: 3.3, dpsMax: 13.3, rampTime: 2.5, // 3.3 -> 13.3 dmg/s over 2.5 s
+      // Shortest range, so it hits hard. Buffed (3.3->13.3 before) after bot tests showed it was too weak.
+      attack: 'beam', dpsStart: 5, dpsMax: 20, rampTime: 2.5, // 5 -> 20 dmg/s over 2.5 s
       blurb: 'Sun beam, heats up',
+      upgrades: {
+        tier2: { name: 'Brighter Bloom', cost: 35, blurb: '+25% max heat, heats faster', mul: { dpsMax: 1.25, rampTime: 0.8 } },
+        paths: {
+          A: { name: 'Focus', cost: 65, blurb: '+40% max heat, heats twice as fast', mul: { dpsMax: 1.4, rampTime: 0.5 } },
+          B: { name: 'Embers', cost: 65, blurb: 'Burned bugs keep burning 2 s', set: { embers: { time: 2, dps: 5 } } },
+          C: { name: 'Solar Flare', cost: 65, blurb: 'At full heat, blasts every bug in range', set: { flare: { damage: 15 } } },
+        },
+      },
     },
     // Cheap plain block for the dirt path: no attack, just makes bugs walk
     // around it. Towers on the dirt block too.

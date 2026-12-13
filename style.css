@@ -163,3 +163,14 @@ canvas {
 #panel button small { display: block; opacity: 0.8; font-size: 0.72rem; }
 #panel .icon { font-size: 1.4rem; }
 #panel .cost { margin-left: auto; font-weight: bold; white-space: nowrap; }
+
+/* Upgrade buttons: a round path letter (same colours as the badges on the
+   map), and owned upgrades shown solid instead of greyed out. */
+#panel .path-letter {
+  flex: none; width: 1.5rem; height: 1.5rem; border-radius: 50%;
+  display: grid; place-items: center; font-weight: 800; color: #1d1d1d;
+}
+#panel [data-upgrade="A"] .path-letter { background: #f0c64a; }
+#panel [data-upgrade="B"] .path-letter { background: #e06a5a; }
+#panel [data-upgrade="C"] .path-letter { background: #7fc7f0; }
+#panel button.upgrade.owned:disabled { opacity: 1; background: #3f6b36; outline: 2px solid #e8a33a; }

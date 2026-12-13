@@ -2,7 +2,7 @@
 // to plant or sell. Pointer events cover mouse, touch and pen with one API.
 
 import { CONFIG } from '../game/config.js';
-import { placeProblem, placeTower, sellTower, sellValue, towerAt, setPriority } from '../game/sim.js';
+import { placeProblem, placeTower, sellTower, sellValue, towerAt, setPriority, upgradeOptions, buyUpgrade } from '../game/sim.js';
 import { key } from '../game/path.js';
 
 const ICONS = { thornbush: '🌿', frostbloom: '❄️', sunflower: '🌻', wall: '🧱' };
@@ -44,6 +44,9 @@ export function createPanel({ canvas, panel, renderer, getState }) {
     } else if (button.dataset.priority) {
       const tower = towerAt(state, col, row);
       if (tower) setPriority(state, tower.id, button.dataset.priority);
+    } else if (button.dataset.upgrade) {
+      const tower = towerAt(state, col, row);
+      if (tower) buyUpgrade(state, tower.id, button.dataset.upgrade);
     } else if (button.dataset.sell) {
       sellTower(state, Number(button.dataset.sell));
       view.selected = null;
@@ -69,9 +72,26 @@ export function createPanel({ canvas, panel, renderer, getState }) {
       const targeting = def.attack ? `
         <span class="label">Target</span>
         <div class="prio-row">${priorityButtons}</div>` : ''; // walls don't target
+      // Upgrades: tier 2 first, then the three paths (two can be bought).
+      const options = upgradeOptions(state, tower);
+      const upgradeButtons = options.map((o) => {
+        const owned = o.problem === 'Owned', closed = o.problem?.startsWith('Closed'); // ?. = skip if null
+        const right = owned ? '✓' : closed ? '—' : `🪙 ${o.cost}`;
+        const letter = o.id === 'tier2' ? '' : `<span class="path-letter">${o.id}</span>`;
+        return `
+        <button class="upgrade ${owned ? 'owned' : ''}" data-upgrade="${o.id}" data-cost="${o.cost}"
+          ${owned || closed ? 'data-static' : ''}>
+          ${letter}<span><b>${o.name}</b><small>${o.blurb}</small></span>
+          <span class="cost">${right}</span>
+        </button>`;
+      }).join('');
+      const tierText = !def.upgrades ? '' : tower.tier < 2 ? 'Tier 1' : `Tier ${tower.paths.length ? 3 : 2}`;
+      const upgrades = def.upgrades ? `
+        <span class="label">Upgrades · ${tierText}</span>${upgradeButtons}` : '';
       panel.innerHTML = `
         <span class="info">${ICONS[tower.type]} <b>${def.name}</b> — ${def.blurb}</span>
         ${targeting}
+        ${upgrades}
         <button data-sell="${tower.id}">Sell for 🪙 ${sellValue(tower)}</button>`;
     } else {
       // Walls only make sense on the dirt, so they are only offered there.
@@ -99,6 +119,10 @@ export function createPanel({ canvas, panel, renderer, getState }) {
       const problem = sel && placeProblem(state, b.dataset.build, sel.col, sel.row);
       b.disabled = state.gold < Number(b.dataset.cost) || Boolean(problem);
       if (problem) reason = problem;
+    }
+    // Upgrade buttons: owned/closed ones stay off; the rest need the gold.
+    for (const b of panel.querySelectorAll('button[data-upgrade]')) {
+      b.disabled = b.hasAttribute('data-static') || state.gold < Number(b.dataset.cost);
     }
     const line = panel.querySelector('#place-problem');
     if (line && line.textContent !== reason) line.textContent = reason;

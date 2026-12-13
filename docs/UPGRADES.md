@@ -1,6 +1,19 @@
-# Tower upgrades: draft (for discussion)
+# Tower upgrades
 
-Nothing here is built yet. Numbers are placeholders.
+**Built: tiers 2 and 3** (all numbers in `src/game/config.js`). Tier 4 is
+not built: it stays here as ideas for later.
+
+Changes made while building (simpler than the first draft):
+- Sunflower **Focus** = +40% max heat and heats twice as fast (no "keeps
+  heat when switching").
+- **Caltrops** patches cover one whole dirt tile.
+- **Chill Aura** keeps shooting (so it combines with the other paths).
+- **Brittle** is +20% (was +15%).
+- Looks: tier 2 is a bigger plant; each path bought adds a coloured
+  badge (A yellow, B red, C blue). No full new drawings.
+- Costs are lower than the draft (bot tests: with lots of free grass,
+  expensive upgrades lost to just planting more): tier 2 ≈ 0.55× the
+  plant's price, each path ≈ 1.1×.
 
 ## Structure
 
@@ -60,11 +73,14 @@ as today.
 - **Upgrade any time**, even mid-wave.
 - **Every tier changes the tower's look** (tier 2 a bit bigger, each path
   its own look at tiers 3 and 4).
-- **Fully upgraded ≈ 8× the base price** in total: tier 4 is a big late-game
-  investment. Placeholder split (×base price): tier 2 ≈ 0.8, tier 3 ≈ 1.6
-  (each), tier 4 ≈ 4.6. E.g. Thornbush 45: 36 / 72 / 207 → ~360 for one
-  path to tier 4, plus 72 for a second path's tier 3.
+- Tier 4 (later): fully upgraded was meant to be ≈ 8× the base price.
 
-## Still open
+## Balance notes (bot results, start gold 120)
 
-- Do the path ideas feel right per tower? Any you'd swap?
+Run `npm run check` for the current numbers. At the time of building:
+only Thornbushes wins with 1 life; only Sunflowers loses at wave 9; a
+plain mix with no upgrades wins with 3; a build with upgrades and the two
+cuts wins with 9; Thornbushes taken to Twin + Barbed wins with 24 (the
+strongest found). Frostbloom and Sunflower paths look weaker than the
+Thornbush ones: worth watching when you play. `node tools/tune.mjs`
+compares settings side by side.

@@ -17,6 +17,7 @@ export function createGame(seed = 1) {
     towers: [],
     enemies: [],
     projectiles: [],
+    patches: [],     // Caltrops thorn patches on the path: { c, r, time, dps, owner }
     // Things that happened, for visual effects (e.g. kills). The renderer
     // reads and empties this list; the logic never reads it back.
     events: [],

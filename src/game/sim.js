@@ -13,9 +13,11 @@ export function step(state, dt) {
     startWave(state);
   }
   spawnFromQueue(state, dt);
+  updateStatus(state, dt);
   moveEnemies(state, dt);
   updateTowers(state, dt);
   moveProjectiles(state, dt);
+  updatePatches(state, dt);
   // Remove bugs that died or reached the castle this tick.
   state.enemies = state.enemies.filter((e) => !e.dead && !e.reachedEnd);
   checkWaveEnd(state);
@@ -131,10 +133,68 @@ export function placeTower(state, type, col, row) {
     id: state.nextId++, type, col, row,
     priority: 'first', // which bug in range to attack; see CONFIG.priorities
     cooldown: 0, targetId: null, beamTime: 0,
+    tier: 1,           // 1 as bought, 2 after the plain upgrade
+    paths: [],         // tier-3 paths bought: 'A', 'B', 'C' (at most CONFIG.maxPaths)
+    spent: def.cost,   // all gold put in, for the sell price
+    patchTimer: 0,     // Caltrops: seconds until the next thorn patch
   };
   state.towers.push(tower);
+  // A plant on a thorn patch removes the patch.
+  state.patches = state.patches.filter((p) => p.c !== col || p.r !== row);
   if (state.map.dirt.has(key(col, row))) updateBlocked(state);
   return tower;
+}
+
+// ---------- Upgrades ----------
+
+// A tower's current stats: its base stats from CONFIG with every upgrade it
+// owns applied in order. Each upgrade can `add` to numbers, `mul`tiply
+// them, and `set` new abilities (e.g. caltrops).
+export function towerStats(t) {
+  const def = CONFIG.towers[t.type];
+  const s = { ...def }; // shallow copy, like Python's dict(def)
+  const ups = def.upgrades;
+  if (!ups) return s;
+  const owned = [];
+  if (t.tier >= 2) owned.push(ups.tier2);
+  for (const p of t.paths) owned.push(ups.paths[p]);
+  for (const u of owned) {
+    for (const [k, v] of Object.entries(u.add ?? {})) s[k] += v;
+    for (const [k, v] of Object.entries(u.mul ?? {})) s[k] *= v;
+    Object.assign(s, u.set); // copies u.set's fields into s (skips if undefined)
+  }
+  return s;
+}
+
+// Upgrades the player could look at for this tower: tier 2 first, then the
+// three paths. Each has `problem` = why it can't be bought now (or null).
+export function upgradeOptions(state, t) {
+  const ups = CONFIG.towers[t.type].upgrades;
+  if (!ups) return [];
+  if (t.tier < 2) {
+    return [{ id: 'tier2', ...ups.tier2, problem: state.gold < ups.tier2.cost ? 'Not enough gold' : null }];
+  }
+  return Object.entries(ups.paths).map(([id, u]) => {
+    let problem = null;
+    if (t.paths.includes(id)) problem = 'Owned';
+    else if (t.paths.length >= CONFIG.maxPaths) problem = 'Closed: two paths max';
+    else if (state.gold < u.cost) problem = 'Not enough gold';
+    return { id, ...u, problem };
+  });
+}
+
+// Command: buy an upgrade ('tier2', 'A', 'B' or 'C'). Works any time.
+export function buyUpgrade(state, towerId, id) {
+  const t = state.towers.find((x) => x.id === towerId);
+  if (!t) return false;
+  const option = upgradeOptions(state, t).find((o) => o.id === id);
+  if (!option || option.problem) return false;
+  state.gold -= option.cost;
+  t.spent += option.cost;
+  if (id === 'tier2') t.tier = 2;
+  else t.paths.push(id);
+  state.events.push({ kind: 'upgrade', x: t.col, y: t.row });
+  return true;
 }
 
 // Recompute what blocks the dirt, and the route field, after a change.
@@ -154,7 +214,7 @@ export function setPriority(state, towerId, priority) {
 }
 
 export function sellValue(tower) {
-  return Math.floor(CONFIG.towers[tower.type].cost * CONFIG.sellRefund);
+  return Math.floor(tower.spent * CONFIG.sellRefund);
 }
 
 export function sellTower(state, towerId) {
@@ -192,6 +252,10 @@ export function spawnEnemy(state, type, at = null) { // default parameter
     slowTimer: 0,     // seconds of slow left
     slowAmount: 0,    // 0.4 = 40% slower
     regenBlock: 0,    // seconds until regeneration resumes (caterpillar)
+    burnTimer: 0,     // Embers: seconds of burning left
+    burnDps: 0,
+    brittleTimer: 0,  // Brittle: seconds of taking extra damage left
+    brittle: 0,       // 0.2 = takes 20% more damage
   };
   updateLeft(state, enemy);
   state.enemies.push(enemy);
@@ -201,6 +265,18 @@ export function spawnEnemy(state, type, at = null) { // default parameter
 function updateLeft(state, e) {
   const { field, cols } = state.map;
   e.left = field[e.tr * cols + e.tc] + Math.hypot(e.tc - e.x, e.tr - e.y);
+}
+
+// Timed effects on bugs from upgrades: Embers burning, Brittle running out.
+function updateStatus(state, dt) {
+  // A copy of the list: a burning brood beetle can die and add ants to it.
+  for (const e of [...state.enemies]) {
+    if (e.brittleTimer > 0) e.brittleTimer -= dt;
+    if (e.burnTimer > 0) {
+      e.burnTimer -= dt;
+      damageEnemy(state, e, e.burnDps * dt, 'fire');
+    }
+  }
 }
 
 // Walk every bug forward along the shortest route. A bug that reaches the
@@ -257,16 +333,21 @@ function turnTowards(e, target, dt) {
 }
 
 // All damage goes through here, so element multipliers apply everywhere.
-function damageEnemy(state, e, amount, element) {
+// ignoreResist (Barbed Thorns): resistances below 1 count as 1.
+function damageEnemy(state, e, amount, element, ignoreResist = false) {
   if (e.dead) return;
   const def = CONFIG.enemies[e.type];
-  e.hp -= amount * def.mult[element];
+  let mult = def.mult[element];
+  if (ignoreResist) mult = Math.max(1, mult);
+  if (e.brittleTimer > 0) mult *= 1 + e.brittle; // Brittle: frozen bugs crack
+  e.hp -= amount * mult;
   if (element === 'fire' && def.fireStopsRegen) e.regenBlock = def.fireStopsRegen;
   if (e.hp <= 0) {
     e.dead = true;
-    state.gold += def.reward;
+    const reward = Math.round(def.reward * CONFIG.rewardMultiplier);
+    state.gold += reward;
     state.kills++;
-    state.events.push({ kind: 'kill', type: e.type, id: e.id, x: e.x, y: e.y, angle: e.angle, reward: def.reward });
+    state.events.push({ kind: 'kill', type: e.type, id: e.id, x: e.x, y: e.y, angle: e.angle, reward });
     // Brood beetle: release its passengers around where it fell; they carry
     // on towards the same tile it was heading for.
     if (def.onDeath) {
@@ -282,9 +363,12 @@ function damageEnemy(state, e, amount, element) {
 
 function updateTowers(state, dt) {
   for (const t of state.towers) {
-    const def = CONFIG.towers[t.type];
-    if (def.attack === 'beam') updateBeam(state, t, def, dt);
-    else if (def.attack) updateShooter(state, t, def, dt); // walls don't attack
+    if (!CONFIG.towers[t.type].attack) continue; // walls don't attack
+    const s = towerStats(t);
+    if (s.aura) updateAura(state, t, s);
+    if (s.caltrops) updateCaltrops(state, t, s, dt);
+    if (s.attack === 'beam') updateBeam(state, t, s, dt);
+    else updateShooter(state, t, s, dt);
   }
 }
 
@@ -302,61 +386,93 @@ const BETTER = {
   weak: (a, b) => a.hp < b.hp || (a.hp === b.hp && a.left < b.left),
 };
 
-// The best bug in range according to the tower's priority (or null).
-// Re-evaluated every time, so Strong/Weak follow HP as it changes.
-function findTarget(state, t, range) {
+// The best bug in range according to the tower's priority (or null),
+// skipping bugs in `exclude`. Re-evaluated every time, so Strong/Weak
+// follow HP as it changes.
+function findTarget(state, t, range, exclude = []) {
   const better = BETTER[t.priority ?? 'first'];
   let best = null;
   for (const e of state.enemies) {
-    if (inRange(t, e, range) && (!best || better(e, best))) best = e;
+    if (inRange(t, e, range) && !exclude.includes(e) && (!best || better(e, best))) best = e;
   }
   return best;
 }
 
+// What a hit from this tower does when it lands. Projectiles keep a copy,
+// so an upgrade bought mid-flight doesn't change shards already flying.
+function hitInfo(s) {
+  return {
+    damage: s.damage, element: s.element, ignoreResist: s.ignoreResist ?? false,
+    slow: s.slow ?? 0, slowDuration: s.slowDuration ?? 0, // ?? = "use 0 if undefined"
+    brittle: s.brittle ?? 0, burstRadius: s.burstRadius ?? 0,
+  };
+}
+
 // Thornbush and Frostbloom: shoot every 1/fireRate seconds.
 // 'hitscan' hits instantly (Thornbush); 'projectile' launches a shard that
-// travels to the target (Frostbloom).
-function updateShooter(state, t, def, dt) {
+// travels to the target (Frostbloom). Twin Thorns adds extra targets.
+function updateShooter(state, t, s, dt) {
   t.cooldown = Math.max(0, t.cooldown - dt);
   if (t.cooldown > 0) return;
-  const target = findTarget(state, t, def.range);
+  const target = findTarget(state, t, s.range);
   if (!target) return; // stay ready: fire the moment a bug walks in
-  t.cooldown = 1 / def.fireRate;
-  state.events.push({ kind: 'shot', tower: t.type });
-  if (def.attack === 'hitscan') {
-    // The renderer draws a quick streak from the tower to the bug.
-    state.events.push({ kind: 'streak', tower: t.type, x1: t.col, y1: t.row, x2: target.x, y2: target.y });
-    applyHit(state, target, def.damage, def.element, def.slow ?? 0, def.slowDuration ?? 0);
-    return;
+  const targets = [target];
+  for (let i = 0; i < (s.extraTargets ?? 0); i++) {
+    const extra = findTarget(state, t, s.range, targets);
+    if (extra) targets.push(extra);
   }
-  state.projectiles.push({
-    id: state.nextId++,
-    kind: t.type,
-    x: t.col,
-    y: t.row,
-    targetId: target.id,
-    speed: def.projectileSpeed,
-    damage: def.damage,
-    element: def.element,
-    slow: def.slow ?? 0,              // ?? = "use 0 if undefined"
-    slowDuration: def.slowDuration ?? 0,
-  });
+  t.cooldown = 1 / s.fireRate;
+  state.events.push({ kind: 'shot', tower: t.type });
+  const hit = hitInfo(s);
+  for (const e of targets) {
+    if (s.attack === 'hitscan') {
+      // The renderer draws a quick streak from the tower to the bug.
+      state.events.push({ kind: 'streak', tower: t.type, x1: t.col, y1: t.row, x2: e.x, y2: e.y });
+      applyHit(state, e, hit);
+    } else {
+      state.projectiles.push({ id: state.nextId++, kind: t.type, x: t.col, y: t.row,
+        targetId: e.id, speed: s.projectileSpeed, hit });
+    }
+  }
+}
+
+// A slow only replaces a weaker one; the longer remaining time is kept.
+function applySlow(e, amount, duration) {
+  if (e.slowTimer <= 0 || amount >= e.slowAmount) e.slowAmount = amount;
+  e.slowTimer = Math.max(e.slowTimer, duration);
 }
 
 // One hit landing on a bug: damage, plus a slow if the attack has one.
-function applyHit(state, target, damage, element, slow, slowDuration) {
+// Brittle marks the bug for extra damage while the slow lasts; Frost Burst
+// also slows the bugs around it.
+function applyHit(state, target, hit) {
   target.lastHit = state.time; // for the renderer's hit flash
-  damageEnemy(state, target, damage, element);
-  if (slow > 0) {
-    target.slowAmount = slow;
-    target.slowTimer = slowDuration; // refresh, doesn't stack
+  damageEnemy(state, target, hit.damage, hit.element, hit.ignoreResist);
+  if (hit.slow <= 0) return;
+  applySlow(target, hit.slow, hit.slowDuration);
+  if (hit.brittle > 0) { target.brittle = hit.brittle; target.brittleTimer = hit.slowDuration; }
+  if (hit.burstRadius > 0) {
+    state.events.push({ kind: 'frostBurst', x: target.x, y: target.y, radius: hit.burstRadius });
+    for (const e of state.enemies) {
+      if (e !== target && !e.dead && Math.hypot(e.x - target.x, e.y - target.y) <= hit.burstRadius) {
+        applySlow(e, hit.slow, hit.slowDuration);
+        if (hit.brittle > 0) { e.brittle = hit.brittle; e.brittleTimer = hit.slowDuration; }
+      }
+    }
+  }
+}
+
+// Chill Aura: every bug in range is slowed a little, refreshed every tick.
+function updateAura(state, t, s) {
+  for (const e of state.enemies) {
+    if (inRange(t, e, s.range)) applySlow(e, s.aura, 0.25);
   }
 }
 
 // Sunflower: burn the best bug by priority; damage ramps up the longer it
 // stays on the same one. Switching targets starts it cold again.
-function updateBeam(state, t, def, dt) {
-  const target = findTarget(state, t, def.range);
+function updateBeam(state, t, s, dt) {
+  const target = findTarget(state, t, s.range);
   const newId = target ? target.id : null;
   if (newId !== t.targetId) {
     t.targetId = newId;
@@ -365,9 +481,21 @@ function updateBeam(state, t, def, dt) {
   }
   if (!target) return;
   t.beamTime += dt;
-  const heat = Math.min(1, t.beamTime / def.rampTime); // 0..1
-  const dps = def.dpsStart + (def.dpsMax - def.dpsStart) * heat;
-  damageEnemy(state, target, dps * dt, def.element);
+  const heat = Math.min(1, t.beamTime / s.rampTime); // 0..1
+  const dps = s.dpsStart + (s.dpsMax - s.dpsStart) * heat;
+  damageEnemy(state, target, dps * dt, s.element);
+  if (s.embers) { // Embers: the bug keeps burning after the beam leaves
+    target.burnTimer = s.embers.time;
+    target.burnDps = s.embers.dps;
+  }
+  if (s.flare && heat >= 1) {
+    // Solar Flare: at full heat, blast every bug in range, then drop to half heat.
+    state.events.push({ kind: 'flare', x: t.col, y: t.row, radius: s.range });
+    for (const e of [...state.enemies]) {
+      if (inRange(t, e, s.range)) damageEnemy(state, e, s.flare.damage, s.element);
+    }
+    t.beamTime = s.rampTime / 2;
+  }
 }
 
 // Projectiles home in on their target. If it dies first, they fizzle out.
@@ -379,13 +507,53 @@ function moveProjectiles(state, dt) {
     const distance = Math.hypot(dx, dy);
     const move = p.speed * dt;
     if (distance <= move) {
-      applyHit(state, target, p.damage, p.element, p.slow, p.slowDuration);
+      applyHit(state, target, p.hit);
       p.done = true;
     } else {
       p.x += (dx / distance) * move;
       p.y += (dy / distance) * move;
-      p.angle = Math.atan2(dy, dx); // for drawing the thorn pointing forward
+      p.angle = Math.atan2(dy, dx); // for drawing the shard pointing forward
     }
   }
   state.projectiles = state.projectiles.filter((p) => !p.done);
+}
+
+// ---------- Caltrops (Thornbush path C) ----------
+
+// During a wave, every few seconds the tower drops a thorn patch on a free
+// dirt tile in its range that bugs can walk on. Oldest patch goes first
+// when it has too many.
+function updateCaltrops(state, t, s, dt) {
+  if (state.phase !== 'wave') return;
+  t.patchTimer -= dt;
+  if (t.patchTimer > 0) return;
+  t.patchTimer = s.caltrops.every;
+  const { map } = state;
+  const free = [];
+  for (const k of map.dirt) {
+    const [c, r] = k.split(',').map(Number);
+    const near = Math.hypot(c - t.col, r - t.row) <= s.range;
+    const walkable = map.field[r * map.cols + c] !== Infinity && !map.blocked.has(k);
+    const taken = state.patches.some((p) => p.c === c && p.r === r);
+    if (near && walkable && !taken) free.push({ c, r });
+  }
+  if (free.length === 0) return;
+  const spot = free[Math.floor(state.rng() * free.length)];
+  state.patches.push({ ...spot, time: s.caltrops.life, dps: s.caltrops.dps, owner: t.id });
+  const mine = state.patches.filter((p) => p.owner === t.id);
+  if (mine.length > s.caltrops.max) state.patches.splice(state.patches.indexOf(mine[0]), 1);
+}
+
+// Patches hurt every bug standing on their tile and stop regeneration.
+function updatePatches(state, dt) {
+  for (const p of state.patches) {
+    p.time -= dt;
+    for (const e of [...state.enemies]) {
+      if (!e.dead && Math.round(e.x) === p.c && Math.round(e.y) === p.r) {
+        damageEnemy(state, e, p.dps * dt, 'physical');
+        e.regenBlock = Math.max(e.regenBlock, 0.5);
+      }
+    }
+  }
+  state.patches = state.patches.filter((p) => p.time > 0);
 }

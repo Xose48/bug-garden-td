@@ -10,7 +10,7 @@ const SQUISH_SECONDS = 0.15;
 const STREAK_SECONDS = 0.12; // hitscan thorn streak: a brief flash
 
 export function createEffects() {
-  let corpses = [], particles = [], texts = [], rings = [], streaks = [];
+  let corpses = [], particles = [], texts = [], rings = [], streaks = [], blasts = [];
   let lastState = null, lastTime = 0;
 
   // Read new events and advance all effects by the game time that passed.
@@ -18,7 +18,7 @@ export function createEffects() {
   // the debug speed control.
   function sync(state) {
     if (state !== lastState) { // a restart swapped in a new game: start clean
-      corpses = []; particles = []; texts = []; rings = []; streaks = [];
+      corpses = []; particles = []; texts = []; rings = []; streaks = []; blasts = [];
       lastState = state;
       lastTime = state.time;
     }
@@ -29,7 +29,14 @@ export function createEffects() {
     for (const ev of state.events) {
       if (ev.kind === 'kill') onKill(state, ev);
       else if (ev.kind === 'streak') streaks.push({ ...ev, age: 0 });
+      // Expanding filled rings: Frost Burst (icy), Solar Flare (fiery),
+      // and a golden pop when a tower is upgraded.
+      else if (ev.kind === 'frostBurst') blasts.push({ ...ev, rgb: '170,225,255', life: 0.3, age: 0 });
+      else if (ev.kind === 'flare') blasts.push({ ...ev, rgb: '255,150,40', life: 0.45, age: 0 });
+      else if (ev.kind === 'upgrade') blasts.push({ ...ev, radius: 0.7, rgb: '255,215,80', life: 0.4, age: 0 });
     }
+    for (const b of blasts) b.age += dt;
+    blasts = blasts.filter((b) => b.age < b.life);
 
     for (const c of corpses) c.age += dt;
     for (const p of particles) {
@@ -108,6 +115,17 @@ export function createEffects() {
       ctx.beginPath();
       ctx.arc(px(s.x2), px(s.y2), tile * 0.12 * k, 0, Math.PI * 2);
       ctx.fill();
+    }
+    for (const b of blasts) {
+      const t = b.age / b.life; // 0 -> 1
+      const radius = tile * b.radius * (0.3 + 0.7 * Math.sqrt(t)); // fast at first
+      ctx.fillStyle = `rgba(${b.rgb},${0.3 * (1 - t)})`;
+      ctx.strokeStyle = `rgba(${b.rgb},${0.9 * (1 - t)})`;
+      ctx.lineWidth = Math.max(1, tile * 0.07 * (1 - t));
+      ctx.beginPath();
+      ctx.arc(px(b.x), px(b.y), radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
     }
     for (const r of rings) { // quick expanding white "pop" ring
       const t = r.age / 0.25;

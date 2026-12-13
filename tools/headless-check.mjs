@@ -3,7 +3,9 @@
 
 import { CONFIG } from '../src/game/config.js';
 import { createGame } from '../src/game/state.js';
-import { step, placeTower, placeProblem, sellTower, spawnEnemy, startWave, setPriority } from '../src/game/sim.js';
+import { playPlan, describe, cuts, upgrader, noUpgrades, onlyThorns, onlySun, thornTwinBarb } from './bots.mjs';
+import { step, placeTower, placeProblem, sellTower, sellValue, spawnEnemy, startWave, setPriority,
+  towerAt, towerStats, upgradeOptions, buyUpgrade } from '../src/game/sim.js';
 
 // ---------- Rule checks ----------
 
@@ -85,57 +87,80 @@ const clearedAt = aw.time;
 while (aw.wave === 1 && aw.time < clearedAt + 10) step(aw, CONFIG.TICK);
 console.log('Next wave auto-starts after', (aw.time - clearedAt).toFixed(1), 's:', aw.wave === 2);
 
-// ---------- Bot playtests ----------
-// A bot follows a fixed build order: before each wave it buys the next
-// plants on its list while it can afford them, then starts the wave (or
-// calls it early).
+// ---------- Upgrade checks ----------
 
-function playBot(label, buildOrder, { callEarly = false } = {}) {
-  const st = createGame(42);
-  let next = 0;
-  const buy = () => {
-    while (next < buildOrder.length) {
-      const [type, col, row] = buildOrder[next];
-      if (st.gold < CONFIG.towers[type].cost) break;
-      placeTower(st, type, col, row);
-      next++;
-    }
-  };
-  const livesAtWave = [];
-  while (st.phase === 'build' || st.phase === 'wave') {
-    buy();
-    const early = callEarly && st.phase === 'wave';
-    if (st.phase === 'build' || early) {
-      if (startWave(st)) livesAtWave.push(st.lives);
-    }
-    step(st, CONFIG.TICK);
-    if (st.time > 3600) break; // safety net
-  }
-  const result = st.phase === 'won' ? `WON with ${st.lives} lives` : `LOST at wave ${st.wave}`;
-  console.log(`${label}: ${result} | plants ${st.towers.length}, kills ${st.kills}, gold left ${st.gold}, time ${st.time.toFixed(0)}s`);
-  console.log(`   lives at each wave start: ${livesAtWave.join(' ')}`);
+// Rules: tier 2 first, then any two of the three paths; the third closes.
+const u = createGame();
+u.gold = 1000;
+const ut = placeTower(u, 'thornbush', 3, 2);
+const offered = () => upgradeOptions(u, ut).map((o) => `${o.id}${o.problem ? '(' + o.problem + ')' : ''}`).join(' ');
+const rules = [offered()];
+buyUpgrade(u, ut.id, 'tier2');
+rules.push(`dmg ${towerStats(ut).damage} range ${towerStats(ut).range.toFixed(1)}`);
+buyUpgrade(u, ut.id, 'A');
+buyUpgrade(u, ut.id, 'B');
+rules.push(offered(), `third path bought: ${buyUpgrade(u, ut.id, 'C')}`, `sells for ${sellValue(ut)} of ${ut.spent}`);
+console.log('Upgrade rules:', rules.join(' | '));
+
+// Set up a game with one upgraded tower at (3,2) and bugs on the top run
+// (row 1), with the given paths. Returns the game.
+function upgradeTest(type, paths, bugs) {
+  const g = createGame();
+  g.gold = 1000;
+  const tw = placeTower(g, type, 3, 2);
+  buyUpgrade(g, tw.id, 'tier2');
+  for (const p of paths) buyUpgrade(g, tw.id, p);
+  for (const [kind, x] of bugs) spawnEnemy(g, kind, { x, y: 1, c: Math.ceil(x + 0.01), r: 1 });
+  return g;
 }
+const hurt = (g) => g.enemies.filter((e) => e.hp < e.maxHp).length;
+const ticks = (g, n) => { for (let i = 0; i < n; i++) step(g, CONFIG.TICK); };
 
-// A sensible mixed build on grass between the corridor runs.
-const mixed = [
-  ['thornbush', 3, 2], ['thornbush', 4, 3], ['frostbloom', 5, 2], ['sunflower', 6, 3],
-  ['thornbush', 8, 2], ['sunflower', 9, 3], ['thornbush', 7, 6], ['frostbloom', 8, 6],
-  ['sunflower', 10, 6], ['thornbush', 12, 7], ['sunflower', 14, 6], ['frostbloom', 16, 4],
-  ['sunflower', 2, 3], ['thornbush', 10, 2], ['frostbloom', 13, 7], ['thornbush', 16, 2],
-  ['sunflower', 15, 6], ['thornbush', 16, 8], ['frostbloom', 1, 2], ['thornbush', 11, 6],
-];
-const onlyThorns = mixed.map(([, col, row]) => ['thornbush', col, row]);
-const onlySun = mixed.map(([, col, row]) => ['sunflower', col, row]);
-// Same build, but first it walls off the two easy cuts (6 walls = 30 gold).
-const mazed = [
-  ['wall', 11, 3], ['wall', 12, 3], ['wall', 13, 3], ['wall', 3, 6], ['wall', 4, 6], ['wall', 5, 6],
-  ...mixed, // "..." spreads the array's items into this one
-];
+const twin = upgradeTest('thornbush', ['A'], [['ant', 2], ['ant', 3]]);
+ticks(twin, 1);
+console.log('Twin Thorns hits 2 bugs with one shot:', hurt(twin) === 2);
 
-playBot('No towers        ', []);
-playBot('Only Thornbush   ', onlyThorns);
-playBot('Only Sunflower   ', onlySun);
-playBot('Mixed            ', mixed);
-playBot('Mixed + 2 cuts   ', mazed);
-playBot('Mixed, call early', mixed, { callEarly: true });
+const barb = upgradeTest('thornbush', ['B'], [['cockroach', 3]]);
+ticks(barb, 1);
+const roach = barb.enemies[0];
+console.log('Barbed Thorns ignores cockroach armor: took', (roach.maxHp - roach.hp).toFixed(1), '(4 = full damage)');
+
+const cal = upgradeTest('thornbush', ['C'], [['snail', 1]]);
+cal.phase = 'wave'; // patches are only dropped during a wave
+ticks(cal, 60 * 3);
+console.log('Caltrops: patches on the path after 3 s:', cal.patches.length);
+
+const burst = upgradeTest('frostbloom', ['A'], [['ant', 3], ['ant', 3.5]]);
+ticks(burst, 60);
+console.log('Frost Burst slows the neighbour too:', burst.enemies.every((e) => e.slowTimer > 0));
+
+const brit = upgradeTest('frostbloom', ['B'], [['snail', 3]]);
+ticks(brit, 60);
+const sn = brit.enemies[0];
+console.log('Brittle marks the bug for +20%:', sn.brittleTimer > 0, sn.brittle);
+
+const aura = upgradeTest('frostbloom', ['C'], [['ant', 3]]);
+ticks(aura, 1);
+console.log('Chill Aura slows a bug in range at once:', aura.enemies[0].slowAmount);
+
+const emb = upgradeTest('sunflower', ['B'], [['snail', 3]]);
+ticks(emb, 30);
+console.log('Embers: the beamed bug burns:', emb.enemies[0].burnTimer > 0);
+
+const fl = upgradeTest('sunflower', ['C'], [['snail', 3], ['snail', 3.8]]);
+ticks(fl, 60 * 3);
+console.log('Solar Flare hurts the bug the beam is not on:', fl.enemies.every((e) => e.hp < e.maxHp));
+
+// ---------- Bot playtests (bots live in tools/bots.mjs) ----------
+
+const bots = [
+  ['No plants         ', []],
+  ['Only Thornbush    ', onlyThorns],
+  ['Only Sunflower    ', onlySun],
+  ['Mixed, no upgrades', noUpgrades],
+  ['Mixed + upgrades  ', upgrader],
+  ['Upgrades + 2 cuts ', [...cuts, ...upgrader]], // "..." spreads both lists into one
+  ['Thorns: Twin+Barbed', thornTwinBarb],
+];
+for (const [label, plan] of bots) console.log(`${label}: ${describe(playPlan(plan), plan)}`);
 console.log('OK');

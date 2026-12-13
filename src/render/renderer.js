@@ -3,6 +3,10 @@
 
 import { routeFrom } from '../game/path.js'; // pure helper, safe to share
 import { CONFIG } from '../game/config.js';
+import { towerStats } from '../game/sim.js'; // pure function: reads a tower, changes nothing
+
+// Path badge colours (the panel's path letters use the same ones).
+const PATH_COLORS = { A: '#f0c64a', B: '#e06a5a', C: '#7fc7f0' };
 import { drawBug, BUG_SIZE } from './bugs.js';
 import { createEffects } from './effects.js';
 import { buildTerrain } from './terrain.js';
@@ -41,9 +45,12 @@ export function createRenderer(canvas) {
     drawSpawner([state.map.spawn.c, state.map.spawn.r], state.time);
     if (view.selected) drawSelection(state, view.selected, view.preview);
     effects.drawGround(ctx, tile, px); // corpses lie under everything alive
+    for (const p of state.patches) drawPatch(p);
+    for (const t of state.towers) drawAura(state, t);
     for (const t of state.towers) drawTower(state, t);
     // Draw the bugs furthest behind first, so leaders are on top.
     for (const e of [...state.enemies].sort((a, b) => b.left - a.left)) drawEnemy(state, e);
+    for (const e of state.enemies) if (e.burnTimer > 0) drawFlames(e, state.time);
     drawCastle(state.time); // after the bugs: they walk in through its gate
     for (const t of state.towers) if (t.type === 'sunflower') drawBeam(state, t);
     for (const p of state.projectiles) drawProjectile(p);
@@ -70,14 +77,14 @@ export function createRenderer(canvas) {
   function drawSelection(state, { col, row }, preview) {
     const tower = state.towers.find((t) => t.col === col && t.row === row);
     if (tower) {
-      drawRange(col, row, CONFIG.towers[tower.type].range, '255,255,255');
+      drawRange(col, row, towerStats(tower).range, '255,255,255');
     } else if (preview) {
       const affordable = state.gold >= CONFIG.towers[preview].cost;
       drawRange(col, row, CONFIG.towers[preview].range, affordable ? '140,255,140' : '255,110,110');
       // (walls have range 0: drawRange skips them)
       ctx.save();
       ctx.globalAlpha = 0.55;
-      drawTower(state, { type: preview, col, row, cooldown: 0, targetId: null, beamTime: 0 });
+      drawTower(state, { type: preview, col, row, cooldown: 0, targetId: null, beamTime: 0, tier: 1, paths: [] });
       ctx.restore();
     }
     ctx.strokeStyle = '#fff';
@@ -105,22 +112,70 @@ export function createRenderer(canvas) {
     ctx.fillStyle = 'rgba(0,0,0,0.22)';                 // shadow, cast down-right
     ellipse(x + s * 0.05, y + s * 0.2, s * 0.36, s * 0.15);
     // Recoil: a quick squish right after firing (wide and short, then back).
-    const def = CONFIG.towers[t.type];
+    const st = towerStats(t);
     let squish = 0;
-    if (def.fireRate && t.cooldown > 0) {
-      const sinceShot = 1 / def.fireRate - t.cooldown;
+    if (st.fireRate && t.cooldown > 0) {
+      const sinceShot = 1 / st.fireRate - t.cooldown;
       squish = Math.max(0, 1 - sinceShot / 0.15);
-    } else if (def.attack === 'beam' && t.targetId) {
+    } else if (st.attack === 'beam' && t.targetId) {
       squish = 0.25 + 0.15 * Math.sin(state.time * 20); // gentle throb while beaming
     }
+    const grow = t.tier >= 2 ? 1.15 : 1; // tier 2 and up: a bigger plant
     ctx.save();
     ctx.translate(x, y);
-    ctx.scale(1 + 0.14 * squish, 1 - 0.12 * squish);
+    ctx.scale(grow * (1 + 0.14 * squish), grow * (1 - 0.12 * squish));
     ctx.translate(-x, -y);
     if (t.type === 'thornbush') drawThornbush(x, y, s);
     else if (t.type === 'frostbloom') drawFrostbloom(x, y, s, state.time);
-    else drawSunflower(x, y, s, t);
+    else drawSunflower(x, y, s, t, st);
     ctx.restore();
+    // One coloured badge per path bought, along the bottom of the tile.
+    t.paths.forEach((p, i) => {
+      const bx = x + s * (0.28 - i * 0.2), by = y + s * 0.32;
+      ctx.fillStyle = '#1d1d1d';
+      circle(bx, by, s * 0.1);
+      ctx.fillStyle = PATH_COLORS[p];
+      circle(bx, by, s * 0.075);
+    });
+  }
+
+  // Chill Aura: a faint frosty disc showing the area it slows.
+  function drawAura(state, t) {
+    if (t.type !== 'frostbloom' || !t.paths.includes('C')) return;
+    const r = towerStats(t).range * tile;
+    const pulse = 0.08 + 0.03 * Math.sin(state.time * 2);
+    ctx.fillStyle = `rgba(180,225,255,${pulse})`;
+    circle(px(t.col), px(t.row), r);
+  }
+
+  // Caltrops: a scatter of pale thorns on a dirt tile, fading near the end.
+  function drawPatch(p) {
+    const x = p.c * tile, y = p.r * tile;
+    ctx.globalAlpha = Math.min(1, p.time); // fades out in its last second
+    ctx.strokeStyle = '#e8dcb5';
+    ctx.lineWidth = Math.max(1, tile * 0.04);
+    ctx.beginPath();
+    // Fixed spots inside the tile (no randomness: same look every frame).
+    for (const [u, v, a] of [[0.25, 0.3, 0.4], [0.6, 0.22, 2.0], [0.4, 0.6, 1.1], [0.75, 0.65, 2.6], [0.2, 0.78, 0.2], [0.55, 0.85, 1.7]]) {
+      const cx = x + u * tile, cy = y + v * tile, len = tile * 0.09;
+      for (let k = 0; k < 3; k++) { // three-pointed caltrop
+        const ang = a + (k * Math.PI * 2) / 3;
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + Math.cos(ang) * len, cy + Math.sin(ang) * len);
+      }
+    }
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+
+  // Embers: little flickering flames on a burning bug.
+  function drawFlames(e, time) {
+    for (let k = 0; k < 3; k++) {
+      const wob = Math.sin(time * 18 + k * 2.1 + e.id);
+      const fx = px(e.x) + tile * (k - 1) * 0.12, fy = px(e.y) - tile * (0.12 + 0.05 * wob);
+      ctx.fillStyle = k === 1 ? 'rgba(255,220,90,0.9)' : 'rgba(255,120,20,0.8)';
+      ellipse(fx, fy, tile * 0.05, tile * (0.09 + 0.03 * wob));
+    }
   }
 
   // Wall: a plain raised block of packed earth, like a map tile pushed up.
@@ -183,7 +238,7 @@ export function createRenderer(canvas) {
   }
 
   // Yellow petals around a brown disc; the disc glows while the beam is hot.
-  function drawSunflower(x, y, s, t) {
+  function drawSunflower(x, y, s, t, st) {
     ctx.fillStyle = '#f4c430';
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * Math.PI * 2;
@@ -193,7 +248,7 @@ export function createRenderer(canvas) {
     }
     ctx.fillStyle = '#6b4220';
     circle(x, y, s * 0.17);
-    const heat = t.targetId ? Math.min(1, t.beamTime / CONFIG.towers.sunflower.rampTime) : 0;
+    const heat = t.targetId ? Math.min(1, t.beamTime / st.rampTime) : 0;
     if (heat > 0) {
       ctx.fillStyle = `rgba(255,140,0,${0.3 + 0.5 * heat})`;
       circle(x, y, s * 0.12);
@@ -204,7 +259,7 @@ export function createRenderer(canvas) {
   function drawBeam(state, t) {
     const target = state.enemies.find((e) => e.id === t.targetId);
     if (!target) return;
-    const heat = Math.min(1, t.beamTime / CONFIG.towers.sunflower.rampTime);
+    const heat = Math.min(1, t.beamTime / towerStats(t).rampTime);
     const flicker = 0.85 + 0.15 * Math.sin(state.time * 40);
     ctx.lineCap = 'round';
     for (const [width, color] of [[0.16, 'rgba(255,120,0,0.35)'], [0.07, 'rgba(255,220,120,0.95)']]) {
