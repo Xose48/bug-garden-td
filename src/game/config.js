@@ -5,7 +5,7 @@ export const CONFIG = {
   // Simulation advances in fixed slices of this many seconds (60 per second).
   TICK: 1 / 60,
 
-  startGold: 120,
+  startGold: 150,
   startLives: 30,
   // Stars for a win, by lives left: 3 stars from `three`, 2 from `two`,
   // otherwise 1. A loss gives 0.
@@ -184,11 +184,11 @@ export const CONFIG = {
       { type: 'fireAnt', count: 12, gap: 0.7, delay: 8 },
       { type: 'silverfish', count: 14, gap: 0.5, delay: 14 },
     ] },
-    { bonus: 0, groups: [ // finale: the brood mothers arrive
+    { bonus: 0, groups: [ // finale, much harder on purpose: the brood mothers arrive
       { type: 'ant', count: 20, gap: 0.5 },
-      { type: 'broodBeetle', count: 3, gap: 6, delay: 6 },
-      { type: 'snail', count: 3, gap: 5, delay: 10 },
-      { type: 'cockroach', count: 8, gap: 1.8, delay: 16 },
+      { type: 'broodBeetle', count: 5, gap: 6, delay: 6 },
+      { type: 'snail', count: 5, gap: 5, delay: 10 },
+      { type: 'cockroach', count: 12, gap: 1.8, delay: 16 },
       { type: 'termite', count: 30, gap: 0.1, delay: 22 },
     ] },
   ],
