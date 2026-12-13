@@ -8,14 +8,30 @@ import { createPanel } from './ui/panel.js';
 import { createHud } from './ui/hud.js';
 import { createSound } from './audio/sound.js';
 import { loadBest } from './ui/progress.js';
+import { upcomingHtml } from './ui/upcoming.js';
 
 const canvas = document.getElementById('game');
 
 let state = createGame();
 const getState = () => state; // a getter, so restart can swap in a new state
 const renderer = createRenderer(canvas);
-renderer.resize(state);
-window.addEventListener('resize', () => renderer.resize(state)); // arrow function = lambda
+// The upcoming-waves strip is as wide as the map, so it lines up with it.
+const upcoming = document.getElementById('upcoming');
+function fit() {
+  renderer.resize(state);
+  upcoming.style.width = canvas.style.width;
+}
+fit();
+window.addEventListener('resize', fit); // runs fit() whenever the window changes size
+
+// Rebuilt only when a new wave starts (or after a restart), not every frame.
+let shownWave = null, shownState = null;
+function updateUpcoming() {
+  if (state.wave === shownWave && state === shownState) return;
+  shownWave = state.wave;
+  shownState = state;
+  upcoming.innerHTML = upcomingHtml(state.wave);
+}
 
 const ui = createPanel({ canvas, panel: document.getElementById('panel'), renderer, getState });
 const hud = createHud({ getState, onRestart: restart });
@@ -81,6 +97,7 @@ function frame(now) {
   state.events.length = 0;       // then the events are used up
   hud.update();
   ui.refresh();
+  updateUpcoming();
   requestAnimationFrame(frame); // ask for the next frame
 }
 
