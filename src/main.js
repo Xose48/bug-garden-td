@@ -7,6 +7,7 @@ import { createRenderer } from './render/renderer.js';
 import { createPanel } from './ui/panel.js';
 import { createHud } from './ui/hud.js';
 import { createSound } from './audio/sound.js';
+import { loadBest } from './ui/progress.js';
 
 const canvas = document.getElementById('game');
 
@@ -26,6 +27,14 @@ const muteButton = document.getElementById('mute');
 const showMute = () => { muteButton.textContent = sound.isMuted() ? '🔇 Sound off' : '🔊 Sound on'; };
 muteButton.addEventListener('click', () => { sound.setMuted(!sound.isMuted()); showMute(); });
 showMute();
+
+// Title screen: best stars (saved in the browser), Play hides it. The game
+// sits idle behind it, since the first wave waits for the player anyway.
+const titleScreen = document.getElementById('title');
+const best = loadBest();
+document.getElementById('title-stars').innerHTML =
+  [1, 2, 3].map((i) => `<span class="star ${i <= best ? 'on' : ''}">★</span>`).join('');
+document.getElementById('play').addEventListener('click', () => { titleScreen.hidden = true; });
 
 function restart() {
   state = createGame();

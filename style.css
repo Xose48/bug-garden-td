@@ -90,7 +90,7 @@ canvas {
 #start-wave small { display: block; font-weight: 400; font-size: 0.75rem; }
 
 /* Victory / defeat overlay. [hidden] must win over display:flex. */
-#overlay {
+#overlay, .screen {
   position: fixed;
   inset: 0;
   display: flex;
@@ -98,8 +98,8 @@ canvas {
   justify-content: center;
   background: rgba(0, 0, 0, 0.55);
 }
-#overlay[hidden] { display: none; }
-#overlay .card {
+#overlay[hidden], .screen[hidden] { display: none; }
+#overlay .card, .screen .card {
   padding: 1.5rem 2rem;
   border-radius: 16px;
   background: #2f4a2a;
@@ -186,7 +186,20 @@ canvas {
 #panel .stats dd { margin: 0; font-weight: 600; }
 
 /* End-screen stars: earned ones gold and glowing, the rest dim. */
-#overlay-stars { font-size: 3rem; letter-spacing: 0.3rem; margin: 0.3rem 0; }
+#overlay-stars, #title-stars { font-size: 3rem; letter-spacing: 0.3rem; margin: 0.3rem 0; }
+
+/* Title screen: the map stays visible but blurred behind it. */
+#title { background: rgba(10, 25, 8, 0.6); backdrop-filter: blur(4px); }
+#title .card { padding: 2rem 2.5rem; max-width: 26rem; }
+#title .game-name { font-size: 2.4rem; margin: 0; white-space: nowrap; }
+#title .tagline { opacity: 0.85; margin: 0.4rem 0 1.2rem; }
+#title .best-label { margin: 0; font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.7; }
+#play {
+  margin-top: 1rem; min-height: 3.2rem; padding: 0 2.5rem;
+  border: none; border-radius: 12px; background: #e8a33a; color: #2a1a05;
+  font: inherit; font-size: 1.2rem; font-weight: 800; cursor: pointer;
+}
+#play:hover { background: #f2b552; }
 .star { color: rgba(255,255,255,0.2); }
 .star.on { color: #ffd23f; text-shadow: 0 0 12px rgba(255,200,60,0.8); }
 
