@@ -322,17 +322,18 @@ button { font: inherit; color: inherit; cursor: pointer; }
   background: linear-gradient(to right, rgba(20, 12, 6, 0.6) 60%, rgba(20, 12, 6, 0));
   pointer-events: none;
   font-family: var(--font-title);
-  font-size: calc(var(--tile) * 0.37); color: rgba(246, 234, 208, 0.85);
+  /* max(): never smaller than readable, even on a phone's small map */
+  font-size: max(calc(var(--tile) * 0.37), 10px); color: rgba(246, 234, 208, 0.85);
 }
 .wave-card { display: flex; align-items: center; gap: 0.1rem; }
 .wave-card.next .wave-label { color: var(--gold-light); font-weight: 700; }
 .wave-label { margin-right: 0.15rem; white-space: nowrap; opacity: 0.85; }
 .wave-card .bug { position: relative; display: inline-flex; }
-.wave-card .bug img { width: calc(var(--tile) * 0.72); height: calc(var(--tile) * 0.72); }
+.wave-card .bug img { width: max(calc(var(--tile) * 0.72), 18px); height: max(calc(var(--tile) * 0.72), 18px); }
 .wave-card .bug small {
   position: absolute; right: calc(var(--tile) * -0.1); bottom: calc(var(--tile) * -0.1);
   font-family: var(--font-body);
-  font-size: calc(var(--tile) * 0.31); font-weight: 800; color: #fff; text-shadow: 0 0 2px #000;
+  font-size: max(calc(var(--tile) * 0.31), 9px); font-weight: 800; color: #fff; text-shadow: 0 0 2px #000;
 }
 
 /* Paused: the map dims and a "Paused" sign sits in its middle. ::after is
@@ -346,4 +347,43 @@ button { font: inherit; color: inherit; cursor: pointer; }
   box-shadow: 0 0 0 4px var(--wood), 0 8px 24px rgba(0, 0, 0, 0.5);
   font-family: var(--font-title); font-size: 1.6rem; font-weight: 700;
   pointer-events: none; /* taps still reach the map */
+}
+
+/* ---------- Phones and narrow screens ----------
+   @media rules apply only when their condition holds; they override the
+   rules above. Upright (portrait) screens stack the map on top of the
+   panel; sideways phones keep the side panel but tighter. */
+#side { touch-action: pan-y; overflow-x: hidden; } /* the panel may scroll with a finger (the body may not) */
+
+@media (orientation: portrait) {
+  body { flex-direction: column; }
+  /* The map takes the full width; its box is as tall as an 18x10 map
+     needs (10/18 of the width) plus the frame. */
+  #board { flex: none; height: calc(100vw * 10 / 18 + 1.5rem); padding: 0.6rem; }
+  #side {
+    flex: 1; width: auto; min-height: 0;
+    border-left: none; border-top: 2px solid var(--gold-dark);
+    box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.45);
+  }
+  /* Wave counter and gold/lives share one row to save height. */
+  #side { display: grid; grid-template-columns: 1fr 1fr; align-content: start; }
+  #wave-row, #panel, #bottom-row { grid-column: 1 / -1; }
+  /* The four icon buttons in one row at the bottom. */
+  #bottom-row { grid-template-columns: repeat(4, 1fr); margin-top: 0.4rem; }
+  #title .game-name { font-size: 1.7rem; }
+  .level-btn { font-size: 0.9rem; padding: 0 0.9rem; }
+  #title .card, #overlay .card { padding: 1.4rem 1.2rem; margin: 0 0.8rem; }
+}
+
+/* Short screens (a phone held sideways): smaller gaps and buttons. */
+@media (max-height: 500px) {
+  #board { padding: 0.4rem; }
+  #side { gap: 0.4rem; padding: 0.5rem; width: 210px; } /* the map is height-limited here, so the panel can be wider */
+  #wave { font-size: 1.25rem; }
+  #start-wave { min-height: 2.5rem; font-size: 0.95rem; }
+  #panel button { min-height: 2.6rem; }
+  #panel button small { display: none; } /* one-line blurbs: no room here */
+  #panel .icon { font-size: 1.1rem; }
+  #pause, #mute, #music, #reset { min-height: 2.2rem; }
+  #title .card { padding: 1rem 1.5rem; }
 }
