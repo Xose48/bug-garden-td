@@ -86,6 +86,9 @@ Core principles:
 - GemCraft inspiration: lots of levels with real variety, many different
   ways to play them, and difficulty modifiers you can stack.
 - Difficulties per map (Bloons style)
+- More levels: different paths/rock layouts, maybe the same fixed wave set
+  (Bloons TD6 reuses its waves well), each with its own star thresholds.
+  Would need a level menu; for 1.0 there is only the victory screen.
 - Economy: normal income (kill gold, wave bonuses) should grow in an
   interesting way over a game.
 - (Scrapped: a 4th "money" tower, the Honeybee Hive. Dropped to keep the
