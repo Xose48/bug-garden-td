@@ -81,6 +81,14 @@ function checkWaveEnd(state) {
   }
 }
 
+// Stars earned: 0 unless the game is won, then 1-3 by lives left.
+export function starsEarned(state) {
+  if (state.phase !== 'won') return 0;
+  if (state.lives >= CONFIG.stars.three) return 3;
+  if (state.lives >= CONFIG.stars.two) return 2;
+  return 1;
+}
+
 // Seconds until the next wave starts by itself, or null if none is counting.
 export function autoWaveIn(state) {
   return state.autoWaveAt === null ? null : Math.max(0, state.autoWaveAt - state.time);

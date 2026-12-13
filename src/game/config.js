@@ -7,6 +7,9 @@ export const CONFIG = {
 
   startGold: 120,
   startLives: 30,
+  // Stars for a win, by lives left: 3 stars from `three`, 2 from `two`,
+  // otherwise 1. A loss gives 0.
+  stars: { three: 28, two: 15 },
   // Every bug's HP is multiplied by this. Turned up to make the game very
   // hard on purpose while the towers get developed.
   hpMultiplier: 2,

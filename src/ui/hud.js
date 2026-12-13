@@ -2,13 +2,14 @@
 // button, and the victory/defeat screen. Updated every frame from the state.
 
 import { CONFIG } from '../game/config.js';
-import { startWave, canStartWave, isEarlyCall, autoWaveIn } from '../game/sim.js';
+import { startWave, canStartWave, isEarlyCall, autoWaveIn, starsEarned } from '../game/sim.js';
 
 export function createHud({ getState, onRestart }) {
   const $ = (id) => document.getElementById(id); // tiny helper; "$" is a legal name
   const gold = $('gold'), lives = $('lives'), wave = $('wave');
   const startButton = $('start-wave');
   const overlay = $('overlay'), title = $('overlay-title'), text = $('overlay-text');
+  const stars = $('overlay-stars');
 
   startButton.addEventListener('click', () => startWave(getState()));
   $('restart').addEventListener('click', onRestart);
@@ -43,9 +44,14 @@ export function createHud({ getState, onRestart }) {
 
     const over = s.phase === 'won' || s.phase === 'lost';
     overlay.hidden = !over;
+    // Three star slots: earned ones gold, the rest grey (see .star in style.css).
+    const n = starsEarned(s);
+    setHtml(stars, [1, 2, 3].map((i) => `<span class="star ${i <= n ? 'on' : ''}">★</span>`).join(''));
     if (s.phase === 'won') {
       title.textContent = '🌻 Victory!';
-      text.textContent = `Your garden survived all ${total} waves with ${s.lives} lives left.`;
+      const next = n === 3 ? 'A perfect garden!' :
+        `${n === 2 ? CONFIG.stars.three : CONFIG.stars.two}+ lives left earns ${n + 1} stars.`;
+      text.textContent = `Your garden survived all ${total} waves with ${s.lives} lives left. ${next}`;
     } else if (s.phase === 'lost') {
       title.textContent = '🐜 The bugs got through!';
       text.textContent = `You held out until wave ${s.wave} of ${total}.`;

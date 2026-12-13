@@ -164,6 +164,11 @@ canvas {
 #panel .icon { font-size: 1.4rem; }
 #panel .cost { margin-left: auto; font-weight: bold; white-space: nowrap; }
 
+/* End-screen stars: earned ones gold and glowing, the rest dim. */
+#overlay-stars { font-size: 3rem; letter-spacing: 0.3rem; margin: 0.3rem 0; }
+.star { color: rgba(255,255,255,0.2); }
+.star.on { color: #ffd23f; text-shadow: 0 0 12px rgba(255,200,60,0.8); }
+
 /* Upgrade buttons: a round path letter (same colours as the badges on the
    map), and owned upgrades shown solid instead of greyed out. */
 #panel .path-letter {
