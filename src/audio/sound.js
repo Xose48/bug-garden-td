@@ -5,13 +5,18 @@
 // Browsers only allow audio after the player interacts with the page, so
 // the AudioContext is created on the first tap or click (unlock()).
 
-const MIN_GAP = { thornbush: 0.05, frostbloom: 0.08, fire: 0.15, pop: 0.04 }; // seconds
+// Shortest time between two sounds of the same kind (seconds). The kill pop
+// is capped at ~8 per second so a dying swarm patters instead of rattling.
+import { createMusic } from './music.js';
+
+const MIN_GAP = { thornbush: 0.05, frostbloom: 0.08, fire: 0.15, pop: 0.12 };
 
 export function createSound() {
   let ac = null;          // the AudioContext, created on first interaction
   let master = null;      // master volume
   let noise = null;       // 1 s of white noise, reused by every sound
   let fireLoop = null;    // gain node of the continuous beam roar
+  let music = null;       // background music, started on unlock
   let muted = localStorage.getItem('muted') === '1'; // remembered between visits
   const lastPlayed = {};  // per sound kind, to avoid machine-gun spam
 
@@ -25,6 +30,7 @@ export function createSound() {
       const data = noise.getChannelData(0);
       for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
       startFireLoop();
+      music = createMusic(ac, master); // the Sound button mutes music too
     }
     if (ac.state === 'suspended') ac.resume();
   }
@@ -83,9 +89,10 @@ export function createSound() {
     tone(t, 'sine', 130, 45, 0.45, 0.45);
   }
 
-  // Kill: a soft, short pop.
+  // Kill: a quiet, soft, low "bloop" (was brighter and louder: tiring in
+  // big waves).
   function pop(t, pitch) {
-    tone(t, 'sine', 650 * pitch, 140, 0.08, 0.18);
+    tone(t, 'sine', 420 * pitch, 160, 0.07, 0.08);
   }
 
   // Continuous fire roar for active beams: filtered noise with a flicker.
@@ -162,5 +169,13 @@ export function createSound() {
     return g;
   }
 
-  return { unlock, handle, setMuted, isMuted: () => muted };
+  // Music on/off (separate from Sound). Works before unlock too: the choice
+  // is stored, and the music reads it when it starts.
+  function setMusicOn(value) {
+    if (music) music.setOn(value);
+    else localStorage.setItem('musicOff', value ? '0' : '1');
+  }
+  const isMusicOn = () => localStorage.getItem('musicOff') !== '1';
+
+  return { unlock, handle, setMuted, isMuted: () => muted, setMusicOn, isMusicOn };
 }

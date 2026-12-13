@@ -24,9 +24,14 @@ const hud = createHud({ getState, onRestart: restart });
 const sound = createSound();
 document.addEventListener('pointerdown', () => sound.unlock());
 const muteButton = document.getElementById('mute');
-const showMute = () => { muteButton.textContent = sound.isMuted() ? '🔇 Sound off' : '🔊 Sound on'; };
+const showMute = () => { muteButton.textContent = sound.isMuted() ? '🔇 Sound' : '🔊 Sound'; };
 muteButton.addEventListener('click', () => { sound.setMuted(!sound.isMuted()); showMute(); });
 showMute();
+// Music button: same idea; an "off" button is dimmed (class off in CSS).
+const musicButton = document.getElementById('music');
+const showMusic = () => musicButton.classList.toggle('off', !sound.isMusicOn());
+musicButton.addEventListener('click', () => { sound.setMusicOn(!sound.isMusicOn()); showMusic(); });
+showMusic();
 
 // Title screen: best stars (saved in the browser), Play hides it. The game
 // sits idle behind it, since the first wave waits for the player anyway.

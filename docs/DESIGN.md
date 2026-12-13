@@ -84,7 +84,9 @@ Core principles:
   floating "+gold" number, and a corpse that lies 10 s then fades.
 - Sound: synthesized live (Web Audio, no files), RPG spell feel. Thornbush
   = sharp arrow snap; Frostbloom = icy chime + frosty whoosh; Sunflower =
-  fire-mage cast on lock-on + roar while beaming; soft pop on kills. Mute button.
+  fire-mage cast on lock-on + roar while beaming; a quiet, capped "bloop"
+  on kills (never more than ~8/s). Background music: a synthesized happy
+  RPG-style loop (src/audio/music.js). Sound and Music buttons.
 - Building: hovering a tower button shows a ghost tower and its range on
   the selected tile (green = affordable, red = not).
 - Gold per kill + wave-clear bonus; sell for 70% of everything spent on
@@ -124,4 +126,4 @@ Core principles:
 - More elements (poison, lightning...) and elemental combo towers
 - More maps
 - Save games
-- Music; ghost preview for touch (no hover on phones: maybe press-and-hold)
+- Ghost preview for touch (no hover on phones: maybe press-and-hold)

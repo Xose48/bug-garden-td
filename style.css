@@ -123,7 +123,7 @@ canvas {
 /* Sound and Restart side by side at the bottom of the side panel. */
 #bottom-row { margin-top: auto; display: flex; gap: 0.4rem; }
 #bottom-row button { flex: 1; }
-#mute, #reset {
+#mute, #music, #reset {
   padding: 0.4rem;
   border: none;
   border-radius: 8px;
@@ -213,3 +213,6 @@ canvas {
 #panel [data-upgrade="B"] .path-letter { background: #e06a5a; }
 #panel [data-upgrade="C"] .path-letter { background: #7fc7f0; }
 #panel button.upgrade.owned:disabled { opacity: 1; background: #3f6b36; outline: 2px solid #e8a33a; }
+
+/* A switched-off Music button: dimmed and struck through. */
+#music.off { opacity: 0.5; text-decoration: line-through; }
