@@ -32,11 +32,26 @@ function restart() {
   ui.reset();
 }
 
+// Restart button: asks first (confirm() is the browser's built-in OK/Cancel
+// box), so a stray tap can't throw a game away.
+document.getElementById('reset').addEventListener('click', () => {
+  if (confirm('Restart the game from wave 1?')) restart();
+});
+
 // Fixed-timestep loop. The browser calls frame() ~60 times a second (more on
 // 120 Hz screens). We collect real elapsed time and run the simulation in
 // equal TICK slices, so game behavior never depends on the frame rate.
-let speed = 1;          // the debug panel will change this
+let speed = 1;          // 1 = normal, 2 = fast forward (the 1×/2× button)
 let accumulator = 0;
+
+// Speed button: toggles 1× / 2×. At 2× the loop simply runs twice as many
+// TICKs per real second; the simulation itself doesn't know.
+const speedButton = document.getElementById('speed');
+speedButton.addEventListener('click', () => {
+  speed = speed === 1 ? 2 : 1;
+  speedButton.textContent = `${speed}×`;
+  speedButton.classList.toggle('fast', speed === 2); // highlighted while fast
+});
 let lastTime = performance.now();
 
 function frame(now) {

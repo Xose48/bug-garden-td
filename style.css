@@ -76,6 +76,16 @@ canvas {
 #start-wave:hover:not(:disabled) { background: #f2b552; }
 #start-wave:disabled { background: #6b6b5a; color: #ddd; cursor: default; }
 #start-wave.early { background: #c46ad8; color: #fff; } /* call early: purple */
+
+/* Wave button and the 1×/2× speed toggle side by side. */
+#wave-row { display: flex; gap: 0.4rem; }
+#wave-row #start-wave { flex: 1; } /* takes the remaining width */
+#speed {
+  flex: none; width: 3.2rem; border: none; border-radius: 10px;
+  background: rgba(0, 0, 0, 0.3); color: #fff;
+  font: inherit; font-weight: 800; cursor: pointer;
+}
+#speed.fast { background: #e8a33a; color: #2a1a05; }
 #start-wave.early:hover:not(:disabled) { background: #d382e6; }
 #start-wave small { display: block; font-weight: 400; font-size: 0.75rem; }
 
@@ -110,8 +120,10 @@ canvas {
 }
 
 /* Small mute toggle pinned to the bottom of the side panel */
-#mute {
-  margin-top: auto;
+/* Sound and Restart side by side at the bottom of the side panel. */
+#bottom-row { margin-top: auto; display: flex; gap: 0.4rem; }
+#bottom-row button { flex: 1; }
+#mute, #reset {
   padding: 0.4rem;
   border: none;
   border-radius: 8px;

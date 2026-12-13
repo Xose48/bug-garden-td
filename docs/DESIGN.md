@@ -1,9 +1,10 @@
 # Design
 
 ## Vision
-Bugs march along a single dirt path through a garden; you plant defensive
-plants beside it. Inspired by the simple 2000s Flash tower defense games
-(single path, elemental towers, upgrades), with smoother modern 2D visuals:
+Bugs march along wide dirt corridors through a garden; you plant defensive
+plants beside and on them, building a maze that makes the bugs walk longer.
+Inspired by the simple 2000s Flash tower defense games (Flash Element TD:
+mazing, elemental towers, upgrades), with smoother modern 2D visuals:
 clean shapes, soft shadows, a bit of animation. Simple, readable, charming.
 
 Core principles:
@@ -12,21 +13,36 @@ Core principles:
   by a multiplier (never 0). No flying enemies.
 - **Flavor.** Each tower and bug should feel distinct in look and behavior.
 
-## Version 1 scope (current)
-- One map (18×10), one winding path on a grid. Build only on grass.
+## Version 1.0 scope (current)
+- One map (18×10), drawn as text in `config.js`: zigzag dirt corridors 2–4
+  tiles wide, grass, and fixed rocks (obstacles: no walking, no planting).
   Bugs come out of a purple spawner (top left) and walk to your castle
-  (bottom right). The path takes an ant at least 30 s to cross.
+  (bottom right), always on the shortest route, cutting corners (a flow
+  field, recomputed when you build). A faint dotted line shows the route.
+- Mazing (see docs/PATH.md): plants on grass don't block; plants and cheap
+  5-gold walls on the dirt do, and bugs walk around them. You can never
+  fully block the route, trap a bug, or build on a bug.
+  - Level 1 teaches it: a thin grass strip near the start has a one-tile
+    gap. Left open, bugs take it as a shortcut (~16 s for an ant); one wall
+    there gives the full route (~24 s). A start tip explains this.
+  - Two more easy cuts: the big room top-right (3 walls, +6 tiles) and the
+    bend on the left (3 walls, +5.4 tiles).
 - Towers:
   Towers are the stars. Inspired by how Cursed Treasure gives every tower a
   clear personality and job (our own plants, not a copy of its towers).
   | Tower      | Element  | Role                                              |
   |------------|----------|---------------------------------------------------|
   | Thornbush  | Physical | Fast, light hits. Cheap. Good vs. swarms. Hitscan: never misses |
-  | Frostbloom | Frost    | Slower hits that slow bugs. Its shard travels and is lost if the target dies, so it hits a bit harder |
+  | Frostbloom | Frost    | Slower hits that slow bugs. Charges up while idle (2 s): a full charge hits ×3, rewarding spaced-out bugs |
   | Sunflower  | Fire     | Constant beam that heats up on one target. Shortest range, hardest punch, tank killer |
   - Range proportions: Sunflower < Thornbush < Frostbloom (about 45 : 55 : 65).
   - Every tower has a targeting priority: First, Last, Strong (most HP),
     Weak (least HP), re-checked continuously.
+  - Upgrades (details in docs/UPGRADES.md): tier 2, then three tier-3
+    paths per tower, of which you can buy two. Upgrade any time. Tier 2
+    makes the plant bigger; each path adds a coloured badge (A/B/C).
+    Tier 4 is not in 1.0.
+  - Wall: 5 gold, dirt only, no attack; just blocks.
 - Bugs: 8 types. Art direction: creatures of an RPG world. Still animals
   (no clothes, props or gear), but with exaggerated monster features — big
   jaws, spikes, horns, glowing parts — and soft shaded bodies with outlines.
@@ -49,15 +65,20 @@ Core principles:
     for +15 gold (risk vs. reward). Wave-clear bonus paid when the field is empty.
   - Auto waves: once the field is clear, the next wave starts by itself after
     a 3 s countdown (tap to skip). The first wave waits for the player.
-  - Victory / defeat screen with "Play again".
-  - Balance check: `npm run check` runs bot playtests (no towers, single
-    tower types, mixed, mixed + calling early).
+  - Victory / defeat screen with "Play again" and a star rating by lives
+    left: 3 stars from 28, 2 from 15, 1 for any other win, 0 for a loss.
+  - Speed button next to the wave button: 1× / 2×.
+  - Balance check: `npm run check` runs rule checks and bot playtests
+    (tools/bots.mjs: bots pick the best spots and follow build/upgrade
+    plans). `node tools/tune.mjs` compares settings side by side.
 - Look: textured grass (blades, flowers, soft patches) and a worn dirt path
   (grit, pebbles, footprints, trodden middle, rough edges with grass tufts),
-  pre-drawn once. A 3-tile brick castle with a roofed tower, torch and gate
-  stands over the path's end; no planting on its tiles.
-- Difficulty (for now): 30 lives, bug HP ×2 (`hpMultiplier`) to make the game
-  very hard on purpose while the towers get developed.
+  pre-drawn once, with some darker dirt tiles and mossy rocks. A 3-tile
+  brick castle with a roofed tower, torch and gate stands over the path's
+  end; no planting on its tiles.
+- Difficulty: hard but fair. 30 lives, 120 start gold, bug HP ×2
+  (`hpMultiplier`). Bots: single-tower spam barely wins or loses; good
+  builds with upgrades and cuts win with 13–23 lives.
 - Feedback ("juice"): simple soft shadows under everything; towers recoil
   when firing; hit flash; on death a squish, a pop ring and particles, a
   floating "+gold" number, and a corpse that lies 10 s then fades.
@@ -66,23 +87,28 @@ Core principles:
   fire-mage cast on lock-on + roar while beaming; soft pop on kills. Mute button.
 - Building: hovering a tower button shows a ghost tower and its range on
   the selected tile (green = affordable, red = not).
-- Gold per kill + wave-clear bonus; sell towers for a partial refund. 10 lives.
-- Tap/click a grass tile, then pick a tower. Same flow for touch and mouse.
-  Side panel on the right (stats + tower choices), map on the left;
-  made for desktop and landscape phones/tablets.
-- Debug panel: time speed (1/2/4/8×), add gold, jump to wave, restart.
+- Gold per kill + wave-clear bonus; sell for 70% of everything spent on
+  the tower (upgrades included).
+- Tap/click a tile, then pick a plant (or a wall, on dirt). Same flow for
+  touch and mouse. Side panel on the right (stats + choices), map on the
+  left; made for desktop, and meant for landscape phones/tablets too.
 
-## Build order (v1)
+## Build order (1.0)
 1. ~~Setup: grid, path, rendering, game loop~~ ✔
 2. ~~One bug walking the path (spawner + castle)~~ ✔
 3. ~~Placing towers (all three), shooting, gold, selling; side panel~~ ✔
 4. ~~All 8 bugs, damage multipliers, abilities~~ ✔
 5. ~~Waves, lives, win/lose, call early~~ ✔
-6. Debug panel
-7. Touch + phone layout polish
+6. ~~Mazing: corridors, walls, rocks, route finding~~ ✔
+7. ~~Upgrades (tiers 2–3), balance pass, stars, 2× speed~~ ✔
+- Dropped from 1.0: the debug panel (bots and tune.mjs cover testing) and
+  the phone/tablet polish pass (moved to Later; untested on small screens).
 
-## Later (parking lot — not in v1)
-- Tower upgrades: three paths per tower, Bloons style (see docs/UPGRADES.md)
+## Later (parking lot — not in 1.0)
+- Phone/tablet pass: test touch on small screens; layout polish
+- Tier 4 upgrades (ideas in docs/UPGRADES.md)
+- Put it online (static files: GitHub Pages, Netlify or similar)
+- Pause button
 - GemCraft inspiration: lots of levels with real variety, many different
   ways to play them, and difficulty modifiers you can stack.
 - Difficulties per map (Bloons style)
@@ -99,4 +125,3 @@ Core principles:
 - More maps
 - Save games
 - Music; ghost preview for touch (no hover on phones: maybe press-and-hold)
-- Automated headless playtests, balance agents
