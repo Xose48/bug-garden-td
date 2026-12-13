@@ -223,19 +223,22 @@ canvas {
    pointer-events: none lets taps pass through to the map below. */
 #upcoming {
   position: absolute; transform: translateY(-100%); /* main.js pins its bottom-left */
-  display: flex; align-items: center; gap: 0.6rem;
-  padding: 0.2rem 2.5rem 0.2rem 0.5rem;
+  /* Sizes are fractions of the tile size (--tile, set by main.js), so
+     the strip grows with the map. calc() does the math in CSS. */
+  --tile: 28px;
+  display: flex; align-items: center; gap: calc(var(--tile) * 0.35);
+  padding: calc(var(--tile) * 0.12) calc(var(--tile) * 1.5) calc(var(--tile) * 0.12) calc(var(--tile) * 0.3);
   border-bottom-left-radius: 12px;            /* matches the map's corner */
   background: linear-gradient(to right, rgba(0, 0, 0, 0.55) 60%, rgba(0, 0, 0, 0));
   pointer-events: none;
-  font-size: 0.65rem; color: rgba(255, 255, 255, 0.85);
+  font-size: calc(var(--tile) * 0.37); color: rgba(255, 255, 255, 0.85);
 }
 .wave-card { display: flex; align-items: center; gap: 0.1rem; }
 .wave-card.next .wave-label { color: #fff; font-weight: 800; }
 .wave-label { margin-right: 0.15rem; white-space: nowrap; opacity: 0.8; }
 .wave-card .bug { position: relative; display: inline-flex; }
-.wave-card .bug img { width: 20px; height: 20px; }
+.wave-card .bug img { width: calc(var(--tile) * 0.72); height: calc(var(--tile) * 0.72); }
 .wave-card .bug small {
-  position: absolute; right: -3px; bottom: -3px;
-  font-size: 0.55rem; font-weight: 800; color: #fff; text-shadow: 0 0 2px #000;
+  position: absolute; right: calc(var(--tile) * -0.1); bottom: calc(var(--tile) * -0.1);
+  font-size: calc(var(--tile) * 0.31); font-weight: 800; color: #fff; text-shadow: 0 0 2px #000;
 }

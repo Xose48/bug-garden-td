@@ -23,6 +23,9 @@ function fit() {
   renderer.resize(state);
   upcoming.style.left = `${canvas.offsetLeft}px`;
   upcoming.style.top = `${canvas.offsetTop + canvas.offsetHeight}px`; // CSS lifts it up by its own height
+  // Its size follows the map's tile size (bigger screen = bigger strip).
+  // A CSS variable: the stylesheet reads it with var(--tile).
+  upcoming.style.setProperty('--tile', `${canvas.offsetWidth / state.map.cols}px`);
 }
 fit();
 window.addEventListener('resize', fit); // runs fit() whenever the window changes size

@@ -7,7 +7,7 @@ import { drawBug, BUG_SIZE } from '../render/bugs.js';
 
 const SHOW_WAVES = 4;   // how many waves ahead
 const MAX_KINDS = 3;    // bug kinds shown per wave
-const ICON_PX = 34;     // drawn at this size, shown smaller (sharp on any screen)
+const ICON_PX = 72;     // drawn at this size, shown smaller (stays sharp on big screens)
 
 // Each bug type drawn once onto a small canvas, turned into an image URL
 // ("data:" URL = the picture itself encoded as text) and reused.
